@@ -1,0 +1,262 @@
+import colorsys
+import copy
+import igor.binarywave
+import IPython
+import math
+import sys
+import matplotlib
+import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
+import numpy as np
+from numpy.polynomial.polynomial import polyvander
+import pandas as pd
+import pathlib as pl
+import tkinter as tk
+from matplotlib.gridspec import GridSpec
+from mpl_toolkits.axes_grid1.inset_locator import inset_axes, mark_inset
+from scipy import stats
+from scipy.ndimage import gaussian_filter1d
+from scipy.signal import find_peaks
+from IPython.display import display
+
+def ask_user(len_data, peaks, measurement, filename):
+    """
+    Pop up window in case no suitable transition from approach to retraction is found
+    """
+     
+    def choose(option):
+        nonlocal choice
+        choice = option
+        root.quit()
+        root.destroy()
+
+    center = math.ceil(0.5*len_data)
+    choice = None
+    root = tk.Tk()
+    root.title("User input required!")
+    root.lift()                      # raise above other windows
+    root.attributes('-topmost', True)  # make it "always on top"
+    root.after_idle(root.attributes, '-topmost', False)  # then release "always on top"
+
+    tk.Label(root, text=f"Multiple peaks found in curve {filename} in folder {measurement}!\nHow to proceed?",font=("Arial", 20, "bold"), padx=25, pady=10).pack()
+    
+    tk.Button(root, text="Split at first peak.", font=("Arial", 20), padx=25, pady=10, command=lambda: choose(f"{peaks[0]}")).pack() 
+    tk.Button(root, text="Split at last peak.", font=("Arial", 20), padx=25, pady=10, command=lambda: choose(f"{peaks[-1]}")).pack() 
+    tk.Button(root, text="Split exactly in the middle", font=("Arial", 20), padx=25, pady=10, command=lambda: choose(f"{center}")).pack()
+    #tk.Button(root, text="Exit program", font=("Arial", 20), padx=25, pady=20, command=lambda: exit_program(root)).pack()   #Not necessary for JupyterLab       
+
+    root.mainloop()
+    
+    return choice
+
+
+#def exit_program(root):           #Exits the program. Not necessary for JupyterLab
+# 
+#    root.destroy()
+#    print("Exiting program...")
+#    #sys.exit(0)                  #0 = success, nonzero for errors
+
+
+
+def linear_fit(xdata, ydata, start_idx, end_idx):
+    """
+    Fits a linear relation to xdata and ydata
+    """
+
+    if end_idx - start_idx < 2:                                                                          #Return 'None' if slice contains less than 2 values
+        
+        return None, None, None, None, None
+    
+    else:
+        
+        x_fit = xdata[start_idx:end_idx]
+        y_fit = ydata[start_idx:end_idx]   #Specifies fit ranges based on indices, excludes end_idx
+                
+        #--- Linear fit ---#
+        p, (residuals, rank, sv, rcond) = np.polynomial.Polynomial.fit(x_fit, y_fit, deg=1, full=True)
+        intercept, slope = p.convert().coef                                                              #Convert polynomial object to coefficients 
+        
+        #--- Calculate coefficient errors ---#
+        sigma = np.sqrt(residuals[0]/(len(y_fit) - 2))                                                   #Calculate residual variance
+        V = polyvander(x_fit, deg=1)
+        cov_matrix = sigma**2 * np.linalg.inv(V.T @ V)
+        intercept_err, slope_err = np.sqrt(np.diag(cov_matrix))
+        
+        return slope, intercept, slope_err, intercept_err, sigma
+
+
+def line_subtract(xdata, ydata, slope, intercept):
+    """
+    Subtracts line from data and returns corrected ydata
+    """
+
+    y_fit = slope*xdata + intercept
+    ydata_corr = ydata.copy()
+    ydata_corr -= y_fit
+    
+    return ydata_corr
+
+
+def find_index(data, value):
+    """
+    Determines the index at which the data comes closest to value
+    """
+
+    return (data - value).abs().values.argmin()
+
+    
+def conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, Apply_FoR_threshold=False, FoR_threshold=None):
+    """
+    Converts DeflV vs znsr to force vs separation
+    """
+    
+    #--- Convert relative fit ranges to indices ---#
+    num_pnts = len(zsnsr)   #Length of force curve
+    CC_lowlim_idx = round(fitranges.iloc[idx,0]*num_pnts)
+    CC_highlim_idx = round(fitranges.iloc[idx,1]*num_pnts)
+    BL_lowlim_idx = round(fitranges.iloc[idx,2]*num_pnts)
+    BL_highlim_idx = round(fitranges.iloc[idx,3]*num_pnts)
+
+    fitranges_temp = fitranges.copy()
+
+    #--- Prepare dataframe to save the fit parameters ---#
+    fitparams_single = pd.DataFrame(np.nan, index=[0], columns=['filename',
+                                                                r'sensitivity / \si{\volt\per\metre}', r'sensitivity error / \si{\volt\per\metre}',
+                                                                r'constant compliance offset / \si{\volt}', r'constant compliance offset error / \si{\volt}',
+                                                                r'constant compliance residual standard deviation / \si{\volt}',
+                                                                r'baseline slope / \si{\volt\per\metre}', r'baseline slope error / \si{\volt\per\metre}', 
+                                                                r'baseline offset / \si{\volt}', r'baseline offset error / \si{\volt}',
+                                                                r'baseline residual standard deviation / \si{\volt}'])
+
+    #--- Baseline fit and subtraction ---#
+    slope_BL, intercept_BL, slope_err_BL, intercept_err_BL, sigma_BL = linear_fit(zsnsr, DeflV, BL_lowlim_idx, BL_highlim_idx)
+    if slope_BL is None or intercept_BL is None:   #In case the fit didn't work
+        return fitranges_temp, fitparams_single, None, None, None
+    DeflV_corr = line_subtract(zsnsr, DeflV, slope_BL, intercept_BL)
+    
+    #--- Sensitivity fit ---#
+    slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = linear_fit(zsnsr, DeflV_corr, CC_lowlim_idx, CC_highlim_idx)
+    if slope_CC is None or intercept_CC is None:   #In case the fit didn't work
+        return fitranges_temp, fitparams_single, None, None, None
+    sensitivity = slope_CC             #Sensitivity, negative because our curves start from contact
+    contact = -intercept_CC/slope_CC   #Contact point
+    
+    #--- Create separation and force ---#
+    separation = zsnsr.copy()
+    force = DeflV_corr.copy()
+
+    #--- First conversion ---#
+    deflection = -DeflV_corr/sensitivity
+    separation = zsnsr - contact + deflection
+    force = deflection*k
+    separation.rename('separation', inplace =True)
+    force.rename('force', inplace =True)
+
+    #--- Calculate FoR ---#
+    FoR = force.rename('FoR')
+    FoR /= R_eff
+    
+    #--- Optional: Second conversion according to given FoR_threshold ---#
+    if Apply_FoR_threshold:
+
+        #--- Find new limit for constant compliance fit ---#
+        CC_highlim_idx = find_index(FoR, FoR_threshold)
+
+        #--- Redo the conversion ---#
+        
+        #--- Sensitivity fit ---#
+        slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = linear_fit(zsnsr, DeflV_corr, CC_lowlim_idx, CC_highlim_idx)
+        if slope_CC is None or intercept_CC is None:   #In case the fit didn't work
+            return fitranges_temp, fitparams_single, None, None, None
+        fitranges_temp.iloc[idx,1] = CC_highlim_idx/num_pnts
+        sensitivity = slope_CC             #Sensitivity, negative because our curves start from contact
+        contact = -intercept_CC/slope_CC   #Contact point
+        
+        #--- Second conversion ---#
+        deflection = -DeflV_corr/sensitivity
+        separation = zsnsr - contact + deflection
+        force = deflection*k
+        FoR = force/R_eff
+
+        #--- Rename again ---#
+        separation.rename('separation', inplace =True)
+        force.rename('force', inplace =True)
+        FoR.rename('FoR', inplace =True)
+
+    #--- Save fit results to dataframe---#
+    fitparams_single[r'baseline slope / \si{\volt\per\metre}'], fitparams_single[r'baseline slope error / \si{\volt\per\metre}'] = slope_BL, slope_err_BL
+    fitparams_single[r'baseline offset / \si{\volt}'], fitparams_single[r'baseline offset error / \si{\volt}'] = intercept_BL, intercept_err_BL
+    fitparams_single[r'baseline residual standard deviation / \si{\volt}'] = sigma_BL
+    fitparams_single[r'sensitivity / \si{\volt\per\metre}'], fitparams_single[r'sensitivity error / \si{\volt\per\metre}'] = slope_CC, slope_err_CC
+    fitparams_single[r'constant compliance offset / \si{\volt}'], fitparams_single[r'constant compliance offset error / \si{\volt}'] = intercept_CC, intercept_err_CC
+    fitparams_single[r'constant compliance residual standard deviation / \si{\volt}'] = sigma_CC
+    
+    return fitranges_temp, fitparams_single, separation, force, FoR
+
+
+def cal_rows(ncols, num_of_plots):
+    """
+    Calculates the number of rows necessary for a given number of columns to display all curves
+    """
+
+    nrows = math.ceil(num_of_plots/ncols)
+    
+    return nrows
+
+    
+def save_fvssep(counter, separation, force, FoR, save_path):
+    """
+    Saves the force vs separation data to text files
+    """
+
+    savename = 'Force_vs_Separation' + counter + '.txt'
+    save_path = save_path / savename
+    converted_data = pd.concat([separation, force, FoR], axis=1)
+    converted_data.to_csv(save_path, sep='\t', index=False)
+
+
+def mergeandsort(list_of_df):
+    """
+    Sort df according to first column, while preserving the rows themselves
+    """
+
+    df_merged = pd.concat(list_of_df, ignore_index=True)
+    df_sorted = df_merged.sort_values(by=df_merged.columns[0], ascending=True, ignore_index=True)
+    
+    return df_sorted
+
+
+def calculate_indices_for_legend(num_curves, num_markers):
+    """
+    Takes the number of curves and the desired number of markers and returns a list of equidistant indices
+    """
+
+    #--- Fix the limiting cases ---#
+    if num_markers < 1:
+        num_markers = 1
+        print('At least one marker is required. Automatically fixed that.')
+    if num_markers > num_curves:   #Prevent that more markers than curves are requested.
+        num_markers = num_curves
+        print('More markers than curves requested. Automatically fixed that.')
+
+    #--- Calculate indices ---#
+    positions = np.linspace(0, num_curves - 1, num_markers)
+    indices = np.round(positions).astype(int)
+
+    #--- Ensure uniqueness ---#
+    indices[0] = 0
+    indices[-1] = num_curves - 1
+    indices = np.unique(indices)
+
+    return indices.tolist()
+
+
+def create_mask(df, column, multiples):
+    """
+    Takes column 'column' of dataframe and creates a mask depending on mean and standard deviation
+    """
+
+    mean, stddev = df[f'{column}'].mean(), df[f'{column}'].std()
+    mask = df[f'{column}'].between(mean - multiples*stddev, mean + multiples*stddev)
+
+    return mask
