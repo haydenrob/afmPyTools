@@ -276,8 +276,6 @@ def scale_axes(ax, ax_ins, plotranges, scale_inset, mode='force'):
             ax_ins.yaxis.set_major_locator(ticker.MultipleLocator(Inset_Fsteps))
             ax_ins.yaxis.set_minor_locator(ticker.AutoMinorLocator(2))
     ax_ins.yaxis.set_major_formatter(ticks_y)
-
-    return 0
     
 
 def plot_grid(singleplot_width, nrows, ncols):   #Creates large plot area for the grid of single plots
@@ -419,8 +417,6 @@ def save_mastercurves(separationMaster, forceMaster, forcemaster_FoR, save_path)
     forceMaster.to_csv(save_path / savename_force, index=False)
     forcemaster_FoR.to_csv(save_path / savename_FoR, index=False)
 
-    return 0
-
 
 
 # plotting
@@ -517,8 +513,6 @@ def plot_data_in_cell(ax, ax_ins, x, y, idx, fitranges,scaling_factor):   #Singl
     ax_ins.plot(x[data_mask], y[data_mask], marker = '.', markersize = markersize, color = markercolor_data, linewidth = 0)
     ax_ins.plot(x[fit_mask], y[fit_mask], marker = '.', markersize = markersize, color = markercolor_fits, linewidth = 0)
     
-    return 0
-
 
 def darken_color(color, amount=0.6):   #Darkens the given color
     r, g, b, a = color
@@ -559,16 +553,12 @@ def plot_merged(ax, ax_ins, x, y, color, scaling_factor, number=None):   #Single
     else:
         ax_ins.plot(x, y, marker = '.', markersize = markersize, color = markercolor, linewidth = 0)
         
-    return 0
-
 
 def zoom(ax, ymin, ymax, ysteps):   #Changes the y scaling of the subplot ax
 
     ax.set_ylim(ymin, ymax)  
     ax.yaxis.set_major_locator(ticker.MultipleLocator(ysteps))
     ax.yaxis.set_minor_locator(ticker.AutoMinorLocator(2))
-
-    return 0
 
     
 def plot_smoothed(ax, ax_ins, x, x_smth, y, y_smth, scaling_factor):   #Single plot for the smoothed master curves
@@ -594,4 +584,3 @@ def plot_smoothed(ax, ax_ins, x, x_smth, y, y_smth, scaling_factor):   #Single p
     ax_ins.plot(x, y, marker = '.', markersize = markersize, color = markercolor, linewidth = 0, zorder = 1)
     ax_ins.plot(x_smth, y_smth, marker = '.', markersize = markersize, color = markercolor_smth, linewidth = 0, zorder = 2)
         
-    return 0
