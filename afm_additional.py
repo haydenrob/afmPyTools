@@ -1,23 +1,8 @@
-import colorsys
-import copy
-import igor.binarywave
-import IPython
 import math
-import sys
-import matplotlib
-import matplotlib.pyplot as plt
-import matplotlib.ticker as ticker
 import numpy as np
 from numpy.polynomial.polynomial import polyvander
 import pandas as pd
-import pathlib as pl
 import tkinter as tk
-from matplotlib.gridspec import GridSpec
-from mpl_toolkits.axes_grid1.inset_locator import inset_axes, mark_inset
-from scipy import stats
-from scipy.ndimage import gaussian_filter1d
-from scipy.signal import find_peaks
-from IPython.display import display
 
 def ask_user(len_data, peaks, measurement, filename):
     """
