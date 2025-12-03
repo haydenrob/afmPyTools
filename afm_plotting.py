@@ -23,7 +23,10 @@ from afm_additional import *
 
 
 
-def replace_nones(obj, replacement, parent_key=None):                                     #Scans object for 'Nones' and replaces them by 'replacement'
+def replace_nones(obj, replacement, parent_key=None):
+    """
+    Scans object for 'Nones' and replaces them by 'replacement'    
+    """
     
     if isinstance(obj, dict):                                                             #In case of dictionary
         return {k: replace_nones(v, replacement, parent_key=k) for k, v in obj.items()}   
@@ -51,7 +54,10 @@ def cal_scaling_factor(figwidth, ref_figwidth=10):
     return scaling_factor
 
 
-def dynamic_plotranges(separation, force, FoR, plotranges):   #Takes the maximum separation, force and normalized force from the data and calculates appropriate axes ranges
+def dynamic_plotranges(separation, force, FoR, plotranges):
+    """
+    Takes the maximum separation, force and normalized force from the data and calculates appropriate axes ranges    
+    """
 
     #--- Extract units ---#
     sepunit = plotranges['Units']['sepunit']
@@ -278,7 +284,10 @@ def scale_axes(ax, ax_ins, plotranges, scale_inset, mode='force'):
     ax_ins.yaxis.set_major_formatter(ticks_y)
     
 
-def plot_grid(singleplot_width, nrows, ncols):   #Creates large plot area for the grid of single plots
+def plot_grid(singleplot_width, nrows, ncols):
+    """
+    Creates large plot area for the grid of single plots
+    """
     
     singleplot_height = singleplot_width
     fig_w, fig_h = ncols*singleplot_width, nrows*singleplot_height
@@ -287,7 +296,10 @@ def plot_grid(singleplot_width, nrows, ncols):   #Creates large plot area for th
     return fig
 
 
-def cal_cell(num, nrows, ncols):                #Calculates position and size of grid cell from number of file and number of columns
+def cal_cell(num, nrows, ncols):
+    """
+    Calculates position and size of grid cell from number of file and number of columns
+    """
 
     row, col = divmod(num, ncols)               #Calculate indices of current plot
     left = col / ncols
@@ -299,7 +311,10 @@ def cal_cell(num, nrows, ncols):                #Calculates position and size of
     return cell_rect
     
 
-def plot_cell(fig, cell_rect, scaling_factor, plotranges, scale_inset, mode='force', title=None):   #Single plot from DeflV vs zsnsr to force vs separation transformation
+def plot_cell(fig, cell_rect, scaling_factor, plotranges, scale_inset, mode='force', title=None):
+    """
+    Single plot from DeflV vs zsnsr to force vs separation transformation in a grid cell    
+    """
   
     #--- Axes General ---#
     plt.rc('axes', linewidth=2*scaling_factor, labelsize=36*scaling_factor, facecolor='white', labelpad=10*scaling_factor,
@@ -408,7 +423,10 @@ def plot_cell(fig, cell_rect, scaling_factor, plotranges, scale_inset, mode='for
     return ax, ax_ins
 
 
-def save_mastercurves(separationMaster, forceMaster, forcemaster_FoR, save_path):   #Saves the master curves for separation, force and FoR to text files. Also works for the smoothed versions
+def save_mastercurves(separationMaster, forceMaster, forcemaster_FoR, save_path):
+    """
+    Saves the master curves for separation, force and FoR to text files. Also works for the smoothed versions
+    """
 
     savename_separation = separationMaster.name + '.txt'
     savename_force = forceMaster.name + '.txt'
@@ -417,10 +435,10 @@ def save_mastercurves(separationMaster, forceMaster, forcemaster_FoR, save_path)
     forceMaster.to_csv(save_path / savename_force, index=False)
     forcemaster_FoR.to_csv(save_path / savename_FoR, index=False)
 
-
-
-# plotting
-def plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor):   #Display the curve in question
+def plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor):
+    """
+    Display the curve in question
+    """
 
     #--- Axes General ---#
     plt.rc('axes', linewidth=2*scaling_factor, labelsize=36*scaling_factor, facecolor='white', labelpad=10*scaling_factor,
@@ -463,7 +481,10 @@ def plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor
     return fig, ax
 
 
-def rel_to_abs_pos(local_rect, cell_rect, inner_rect=[0, 0, 1, 1]):   #Transforms the position of the subplots within a single plot to the positions in the large grid
+def rel_to_abs_pos(local_rect, cell_rect, inner_rect=[0, 0, 1, 1]):
+    """
+    Transforms the position of the subplots within a single plot to the positions in the large grid
+    """
 
     l, b, w, h = local_rect
     L, B, W, H = cell_rect
@@ -478,7 +499,10 @@ def rel_to_abs_pos(local_rect, cell_rect, inner_rect=[0, 0, 1, 1]):   #Transform
 
 
 
-def plot_data_in_cell(ax, ax_ins, x, y, idx, fitranges,scaling_factor):   #Single plot from DeflV vs zsnsr to force vs separation transformation
+def plot_data_in_cell(ax, ax_ins, x, y, idx, fitranges,scaling_factor):
+    """
+    Single plot from DeflV vs zsnsr to force vs separation transformation
+    """
 
     #--- Marker style ---#
     markersize = 2*scaling_factor
@@ -514,7 +538,10 @@ def plot_data_in_cell(ax, ax_ins, x, y, idx, fitranges,scaling_factor):   #Singl
     ax_ins.plot(x[fit_mask], y[fit_mask], marker = '.', markersize = markersize, color = markercolor_fits, linewidth = 0)
     
 
-def darken_color(color, amount=0.6):   #Darkens the given color
+def darken_color(color, amount=0.6):
+    """
+    Darkens the given color
+    """
     r, g, b, a = color
     h, l, s = colorsys.rgb_to_hls(r, g, b)
     l = max(0, min(1, l * amount))
@@ -522,7 +549,10 @@ def darken_color(color, amount=0.6):   #Darkens the given color
     return r, g, b, a
     
 
-def create_colormaps(n):   #Creates equidistant colormap with n entries
+def create_colormaps(n):
+    """
+    Creates equidistant colormap with n entries
+    """
 
     white = (1, 1, 1, 1)
     cmap = matplotlib.colormaps['viridis_r']
@@ -532,7 +562,10 @@ def create_colormaps(n):   #Creates equidistant colormap with n entries
     return colormap, colormap_dark
 
 
-def plot_merged(ax, ax_ins, x, y, color, scaling_factor, number=None):   #Single plot for the merging of the force cuves to a master curve
+def plot_merged(ax, ax_ins, x, y, color, scaling_factor, number=None):
+    """
+    Single plot for the merging of the force cuves to a master curve
+    """
 
     #--- Marker style ---#
     markersize = 2*scaling_factor
@@ -554,14 +587,20 @@ def plot_merged(ax, ax_ins, x, y, color, scaling_factor, number=None):   #Single
         ax_ins.plot(x, y, marker = '.', markersize = markersize, color = markercolor, linewidth = 0)
         
 
-def zoom(ax, ymin, ymax, ysteps):   #Changes the y scaling of the subplot ax
+def zoom(ax, ymin, ymax, ysteps):
+    """
+    Changes the y scaling of the subplot ax
+    """
 
     ax.set_ylim(ymin, ymax)  
     ax.yaxis.set_major_locator(ticker.MultipleLocator(ysteps))
     ax.yaxis.set_minor_locator(ticker.AutoMinorLocator(2))
 
     
-def plot_smoothed(ax, ax_ins, x, x_smth, y, y_smth, scaling_factor):   #Single plot for the smoothed master curves
+def plot_smoothed(ax, ax_ins, x, x_smth, y, y_smth, scaling_factor):
+    """
+    Single plot for the smoothed master curves
+    """
 
     #--- Marker style ---#
     markersize = 2*scaling_factor

@@ -19,7 +19,10 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.signal import find_peaks
 from IPython.display import display
 
-def ask_user(len_data, peaks, measurement, filename):   #Pop up window in case no suitable transition from approach to retraction is found
+def ask_user(len_data, peaks, measurement, filename):
+    """
+    Pop up window in case no suitable transition from approach to retraction is found
+    """
      
     def choose(option):
         nonlocal choice
@@ -55,7 +58,10 @@ def ask_user(len_data, peaks, measurement, filename):   #Pop up window in case n
 
 
 
-def linear_fit(xdata, ydata, start_idx, end_idx):                                                        #Fits a linear relation to xdata and ydata
+def linear_fit(xdata, ydata, start_idx, end_idx):
+    """
+    Fits a linear relation to xdata and ydata
+    """
 
     if end_idx - start_idx < 2:                                                                          #Return 'None' if slice contains less than 2 values
         
@@ -79,7 +85,10 @@ def linear_fit(xdata, ydata, start_idx, end_idx):                               
         return slope, intercept, slope_err, intercept_err, sigma
 
 
-def line_subtract(xdata, ydata, slope, intercept):   #Subtracts line from data and returns corrected ydata
+def line_subtract(xdata, ydata, slope, intercept):
+    """
+    Subtracts line from data and returns corrected ydata
+    """
 
     y_fit = slope*xdata + intercept
     ydata_corr = ydata.copy()
@@ -88,12 +97,18 @@ def line_subtract(xdata, ydata, slope, intercept):   #Subtracts line from data a
     return ydata_corr
 
 
-def find_index(data, value):   #Determines the index at which the data comes closest to value
+def find_index(data, value):
+    """
+    Determines the index at which the data comes closest to value
+    """
 
     return (data - value).abs().values.argmin()
 
     
-def conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, Apply_FoR_threshold=False, FoR_threshold=None):   #Converts DeflV vs znsr to force vs separation
+def conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, Apply_FoR_threshold=False, FoR_threshold=None):
+    """
+    Converts DeflV vs znsr to force vs separation
+    """
     
     #--- Convert relative fit ranges to indices ---#
     num_pnts = len(zsnsr)   #Length of force curve
@@ -179,34 +194,42 @@ def conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, Apply_FoR_threshold=False
     return fitranges_temp, fitparams_single, separation, force, FoR
 
 
-def cal_rows(ncols, num_of_plots):   #Calculates the number of rows necessary for a given number of columns to display all curves
+def cal_rows(ncols, num_of_plots):
+    """
+    Calculates the number of rows necessary for a given number of columns to display all curves
+    """
 
     nrows = math.ceil(num_of_plots/ncols)
     
     return nrows
 
     
-def save_fvssep(counter, separation, force, FoR, save_path):   #Saves the force vs separation data to text files
+def save_fvssep(counter, separation, force, FoR, save_path):
+    """
+    Saves the force vs separation data to text files
+    """
 
     savename = 'Force_vs_Separation' + counter + '.txt'
     save_path = save_path / savename
     converted_data = pd.concat([separation, force, FoR], axis=1)
     converted_data.to_csv(save_path, sep='\t', index=False)
 
-    return 0
-
 
 def mergeandsort(list_of_df):
+    """
+    Sort df according to first column, while preserving the rows themselves
+    """
 
     df_merged = pd.concat(list_of_df, ignore_index=True)
-
-    #--- Sort df according to first column, while preserving the rows themselves ---#   
     df_sorted = df_merged.sort_values(by=df_merged.columns[0], ascending=True, ignore_index=True)
     
     return df_sorted
 
 
-def calculate_indices_for_legend(num_curves, num_markers):   #Takes the number of curves and the desired number of markers and returns a list of equidistant indices
+def calculate_indices_for_legend(num_curves, num_markers):
+    """
+    Takes the number of curves and the desired number of markers and returns a list of equidistant indices
+    """
 
     #--- Fix the limiting cases ---#
     if num_markers < 1:
@@ -228,7 +251,10 @@ def calculate_indices_for_legend(num_curves, num_markers):   #Takes the number o
     return indices.tolist()
 
 
-def create_mask(df, column, multiples):   #Takes column 'column' of dataframe and creates a mask depending on mean and standard deviation
+def create_mask(df, column, multiples):
+    """
+    Takes column 'column' of dataframe and creates a mask depending on mean and standard deviation
+    """
 
     mean, stddev = df[f'{column}'].mean(), df[f'{column}'].std()
     mask = df[f'{column}'].between(mean - multiples*stddev, mean + multiples*stddev)
