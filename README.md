@@ -87,6 +87,7 @@ merge_curves(main, paths_folder, TrOrRe=['trace','retrace'], singleplot_width=6,
 smooth_mastercurve(main, paths_folder, TrOrRe=['trace','retrace'], singleplot_width=6, plotranges=plotranges, scale_inset=1.0, nth=10, sigma=2.0)
 ```
 
+Additionally, an example Jupyter notebook (`evaluation.ipynb`) is also provided.
 If you prefer to inspect or run per-file operations, open the modules and call
 the lower-level helpers (`conversion`, `save_fvssep`, etc.). The repository's
 plotting helpers live in `afm_plotting.py` and are used by the higher-level
