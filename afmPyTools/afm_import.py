@@ -1,7 +1,7 @@
 import pandas as pd
 
 
-from afm_plotting import *
+from afmPyTools.afm_plotting import *
 
 def load_fitranges(paths_folder):   
     """

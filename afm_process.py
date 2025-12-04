@@ -7,8 +7,8 @@ import pathlib as pl
 
 
 
-from afm_plotting import *
-from afm_import import *
+from afmPyTools.afm_plotting import *
+from afmPyTools.afm_import import *
 
 
 # split approach and retract data
