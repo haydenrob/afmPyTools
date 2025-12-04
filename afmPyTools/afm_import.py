@@ -1,7 +1,7 @@
 import pandas as pd
 
 
-from afm_plotting import *
+from afmPyTools.afm_plotting import *
 
 def load_fitranges(paths_folder):   
     """
@@ -29,3 +29,18 @@ def load_data(path, Reverse=True):
         
     except:
         return None
+
+
+def load_mastercurves(path):   #Imports master curves into dataframes
+
+    #--- Filenames ---#
+    savename_separation = 'separationMaster.txt'
+    savename_force = 'forceMaster.txt'
+    savename_FoR = 'forceMaster_FoR.txt' 
+
+    #--- Load Data ---#
+    separationMaster = load_data(path / savename_separation, Reverse=False)
+    forceMaster = load_data(path / savename_force, Reverse=False)
+    forceMaster_FoR = load_data(path / savename_FoR, Reverse=False)
+
+    return separationMaster, forceMaster, forceMaster_FoR

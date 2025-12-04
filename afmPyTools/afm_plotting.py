@@ -6,7 +6,7 @@ import matplotlib.ticker as ticker
 import numpy as np
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
-from afm_additional import *
+from afmPyTools.afm_additional import *
 
 
 
