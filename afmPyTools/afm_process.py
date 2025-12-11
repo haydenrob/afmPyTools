@@ -11,12 +11,12 @@ from afmPyTools.afm_import import *
 
 # split approach and retract data
 
-def split_approach_retract(main_path, paths_folder, plot_width=10):
+def split_approach_retract(main_path, fitranges_df, plot_width=10):
     """
     Split raw .ibw approach/retract traces and save them as text files.
 
     This function scans each measurement directory under `main_path` (the
-    measurement names are obtained from `load_fitranges(paths_folder)`),
+    measurement names are obtained from the 'fitranges` dataframe),
     loads every `.ibw` file found and separates the recorded approach and
     retraction segments. The split point is determined automatically by
     finding peaks in the deflection channel, with a series of fallbacks for
@@ -44,9 +44,8 @@ def split_approach_retract(main_path, paths_folder, plot_width=10):
     ----------
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders (one per experiment).
-    paths_folder : str or pathlib.Path
-            Path used by `load_fitranges` to obtain the list of measurement names
-            and any per-measurement fit ranges.
+    fitranges_df: pd.DataFrame
+            DataFrame containing the folders that should be processed and the corresponding fit ranges.
     plot_width : float, optional
             Width (in inches) used by plotting helpers when producing optional
             inspection figures. Defaults to 10.
@@ -81,11 +80,9 @@ def split_approach_retract(main_path, paths_folder, plot_width=10):
 
     scaling_factor = cal_scaling_factor(plot_width)
 
-    #--- Load pathnames and fitranges ---#
     print(f'Starting with directory {main_path.name}.')
-    pathnames, fitranges = load_fitranges(paths_folder)
-
-    for directory in pathnames.itertuples(index=True):
+    
+    for directory in fitranges_df.itertuples(index=True):
 
         measurement = directory[1]
         
