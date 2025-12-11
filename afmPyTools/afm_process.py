@@ -395,7 +395,7 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
 
 
 # 4 Merge all curves
-def merge_curves(main_path, paths_folder, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, auto_pick, num_markers):
+def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, auto_pick, num_markers):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
 
@@ -425,14 +425,13 @@ def merge_curves(main_path, paths_folder, TrOrRe, k, singleplot_width, plotrange
     ----------
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders.
-    paths_folder : str or pathlib.Path
-            Path (or identifier) passed to `load_fitranges` to obtain
-            measurement names, spring constants and any fit ranges.
+    fitranges_df: pd.DataFrame
+            DataFrame containing the folders that should be processed and the corresponding fit ranges.
     TrOrRe : iterable of str
             Iterable of run names to process (e.g. ("trace", "retrace")). The
             function will loop over these to locate `txt/<run>/Force_vs_Separation`.
     k: float
-        Spring constant in N/m.
+            Spring constant in N/m.
     singleplot_width : float
             Width used by plotting helpers to calculate scaling/layout.
     plotranges : dict
@@ -475,15 +474,12 @@ def merge_curves(main_path, paths_folder, TrOrRe, k, singleplot_width, plotrange
         desired.
     """
 
-    #--- Load pathnames and fitranges ---#
     print(str(main_path))
-    pathnames, fitranges = load_fitranges(paths_folder)
 
     #Calculate the scaling factor depending on the single plot width
     scaling_factor = cal_scaling_factor(singleplot_width)   
 
-
-    for directory in pathnames.itertuples(index=True):
+    for directory in fitranges_df.itertuples(index=True):
 
         #--- Extract measurement and spring contant ---#
         measurement = directory[1]
@@ -655,7 +651,7 @@ def merge_curves(main_path, paths_folder, TrOrRe, k, singleplot_width, plotrange
 
 # 5 smoother master curve
 
-def smooth_mastercurve(main_path, paths_folder, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma):
+def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
 
@@ -671,16 +667,15 @@ def smooth_mastercurve(main_path, paths_folder, TrOrRe, k, singleplot_width, plo
     ----------
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders.
-    paths_folder : str or pathlib.Path
-            Path (or identifier) passed to `load_fitranges` to obtain
-            measurement names and fit ranges.
+    fitranges_df: pd.DataFrame
+            DataFrame containing the folders that should be processed and the corresponding fit ranges.
     TrOrRe : iterable of str
             Iterable of run names to process (usually ["trace", "retrace"] or
             similar). The function will loop over these to locate `extra` folders.
     k: float
-    Spring constant in N/m.        
+            Spring constant in N/m.        
     singleplot_width : float
-        Width used by plotting helpers to calculate scaling/layout.
+            Width used by plotting helpers to calculate scaling/layout.
     plotranges : dict
             Dictionary of axis ranges used by plotting utilities. The function
             uses this to scale the overview and zoom plots.
@@ -721,15 +716,12 @@ def smooth_mastercurve(main_path, paths_folder, TrOrRe, k, singleplot_width, plo
         same names used here (e.g. 'separationMaster_smth', 'forceMaster_smth').
     """
     
-    #--- Load pathnames and fitranges ---#
     print(str(main_path))
-    pathnames, fitranges = load_fitranges(paths_folder)
 
     #Calculate the scaling factor depending on the single plot width    
     scaling_factor = cal_scaling_factor(singleplot_width)   
 
-
-    for directory in pathnames.itertuples(index=True):
+    for directory in fitranges_df.itertuples(index=True):
 
         #--- Extract measurement ---#
         measurement = directory[1]
