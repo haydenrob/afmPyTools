@@ -3,17 +3,6 @@ import pandas as pd
 
 from afmPyTools.afm_plotting import *
 
-def load_fitranges(paths_folder):   
-    """
-    Loads the pathname_wave and the relativeFit_wave
-    """
-
-    pathnames = pd.read_csv(paths_folder / 'pathName_wave.txt', sep="\t", skiprows = 1, names =['pathname', 'spring_constant', 'R_eff'])
-    fitranges = pd.read_csv(paths_folder / 'relativeFit_wave.txt', sep="\t", skiprows = 1, names =['CC_lowlim', 'CC_highlim', 'BL_lowlim', 'BL_highlim'])
-
-    return pathnames, fitranges
-
-
 
 def load_data(path, Reverse=True):     
     """
