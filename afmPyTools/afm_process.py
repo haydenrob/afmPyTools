@@ -232,7 +232,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
 
     # transform into force curve
 
-def transform(main_path, paths_folder, plotranges, k, R_eff, FoR_threshold, singleplot_width, ncols, nth, TrOrRe, scale_inset):
+def transform(main_path, paths_folder, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset):
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
 
@@ -267,9 +267,6 @@ def transform(main_path, paths_folder, plotranges, k, R_eff, FoR_threshold, sing
     paths_folder : str or pathlib.Path
             Argument passed to `load_fitranges` to locate the measurements and
             per-measurement fit ranges.
-    plotranges : dict
-            Dictionary of plot limits and inset zoom parameters used by plotting
-            helpers.
     k: float
             Spring constant in N/m.
     R_eff: float
@@ -277,6 +274,9 @@ def transform(main_path, paths_folder, plotranges, k, R_eff, FoR_threshold, sing
     FoR_threshold : float
             Threshold used by `conversion` to decide how to compute force-over-
             separation (FoR) related quantities.
+    plotranges : dict
+            Dictionary of plot limits and inset zoom parameters used by plotting
+            helpers.
     singleplot_width : float
             Width used by plotting helpers to calculate figure/layout scaling.
     ncols : int
@@ -396,7 +396,7 @@ def transform(main_path, paths_folder, plotranges, k, R_eff, FoR_threshold, sing
 
 
 # 4 Merge all curves
-def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, k, plotranges, scale_inset, nth, auto_pick, num_markers):
+def merge_curves(main_path, paths_folder, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, auto_pick, num_markers):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
 
@@ -432,10 +432,10 @@ def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, k, plotrange
     TrOrRe : iterable of str
             Iterable of run names to process (e.g. ("trace", "retrace")). The
             function will loop over these to locate `txt/<run>/Force_vs_Separation`.
-    singleplot_width : float
-            Width used by plotting helpers to calculate scaling/layout.
     k: float
         Spring constant in N/m.
+    singleplot_width : float
+            Width used by plotting helpers to calculate scaling/layout.
     plotranges : dict
             Dictionary of axis and inset ranges used by plotting utilities.
     scale_inset : float
@@ -656,7 +656,7 @@ def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, k, plotrange
 
 # 5 smoother master curve
 
-def smooth_mastercurve(main_path, paths_folder, TrOrRe, singleplot_width, k, plotranges, scale_inset, nth, sigma):
+def smooth_mastercurve(main_path, paths_folder, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
 
@@ -678,8 +678,10 @@ def smooth_mastercurve(main_path, paths_folder, TrOrRe, singleplot_width, k, plo
     TrOrRe : iterable of str
             Iterable of run names to process (usually ["trace", "retrace"] or
             similar). The function will loop over these to locate `extra` folders.
+    k: float
+    Spring constant in N/m.        
     singleplot_width : float
-            Width used by plotting helpers to calculate scaling/layout.
+        Width used by plotting helpers to calculate scaling/layout.
     plotranges : dict
             Dictionary of axis ranges used by plotting utilities. The function
             uses this to scale the overview and zoom plots.
