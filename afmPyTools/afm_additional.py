@@ -2,7 +2,22 @@ import math
 import numpy as np
 from numpy.polynomial.polynomial import polyvander
 import pandas as pd
+import pathlib as pl
 import tkinter as tk
+
+
+def return_path(path_str):
+    """
+    Checks if path_str is empty. If not, return corresponding path. If empty, returns parent directory of current working directory.
+    """
+
+    if path_str.strip():
+        path = pl.Path(path_str)
+    else:
+        path = pl.Path.cwd().parent
+    
+    return path, path / 'paths'
+
 
 def ask_user(len_data, peaks, measurement, filename):
     """
