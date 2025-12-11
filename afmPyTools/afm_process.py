@@ -161,6 +161,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                         #--- Optional: PLot for inspection ---#
                         plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor)
                         plt.show()
+                        plt.plot()
                         
                     elif len(peaks) == 1:
                         
@@ -173,6 +174,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                         #--- Optional: PLot for inspection ---#
                         plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor)
                         plt.show()
+                        plt.plot()
                         
                     else:
                         
@@ -182,11 +184,13 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                         #--- Optional: PLot for inspection ---#
                         plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor)
                         plt.show()
+                        plt.plot()
                 
                         peak = int(ask_user(len_data, peaks, measurement, filename))   #User can choose between splitting trace and retrace either at first peak, last peak or in the middle of all points
                         print(f'The data were split at index {peak}. The result is shown below.')
                         plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor)
                         plt.show()
+                        plt.plot()
                         
                     approach = data[:peak+1]
                     retraction = data[peak+1:] if len(data[:,2]) < 2*peak+1 else data[peak+1:2*peak+1]   #Approach is always one data point longer than retraction. Only in case that the whole dataset is not 2 times as long as the position of the maximum, retraction runs flexible to the end of the dataset
@@ -390,6 +394,10 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
             #--- Merge fitparams together and save them to text file ---#
             fitparams = pd.concat(fitparams_list, ignore_index=True)
             fitparams.to_csv(FvsSep_path / 'SavedData.txt', sep='\t', index=False)
+
+            #--- Close figures ---#
+            plt.close(fig_force)
+            plt.close(fig_FoR)
 
     print(f'Finished with directory {main_path.name}.')
 
@@ -646,6 +654,10 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             #--- Information for user---#
             print(f'{len_wavelist} out of {num_fvssepfiles} curves merged. Moving on to the next folder.')
 
+            #--- Close figures ---#
+            plt.close(fig_force)
+            plt.close(fig_FoR)
+
         print(f'Finished with directory {main_path.name}.')
 
 
@@ -798,5 +810,9 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
 
             #--- Saves smoothed data ---#
             save_mastercurves(separationMaster_smth, forceMaster_smth, forceMaster_smth_FoR, extra_path)
+
+            #--- Close figures ---#
+            plt.close(fig_force)
+            plt.close(fig_FoR)
 
     print(f'Finished with directory {main_path.name}.')
