@@ -395,7 +395,9 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
             fitparams = pd.concat(fitparams_list, ignore_index=True)
             fitparams.to_csv(FvsSep_path / 'SavedData.txt', sep='\t', index=False)
 
-            #--- Close figures ---#
+            #--- Display & close figures ---#
+            plt.show(block=False)
+            plt.pause(0.1)
             plt.close(fig_force)
             plt.close(fig_FoR)
 
@@ -654,7 +656,9 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             #--- Information for user---#
             print(f'{len_wavelist} out of {num_fvssepfiles} curves merged. Moving on to the next folder.')
 
-            #--- Close figures ---#
+            #--- Display & close figures ---#
+            plt.show(block=False)
+            plt.pause(0.1)
             plt.close(fig_force)
             plt.close(fig_FoR)
 
@@ -811,7 +815,9 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
             #--- Saves smoothed data ---#
             save_mastercurves(separationMaster_smth, forceMaster_smth, forceMaster_smth_FoR, extra_path)
 
-            #--- Close figures ---#
+            #--- Display & close figures ---#
+            plt.show(block=False)
+            plt.pause(0.1)
             plt.close(fig_force)
             plt.close(fig_FoR)
 
