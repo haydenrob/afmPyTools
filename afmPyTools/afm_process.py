@@ -232,7 +232,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
 
     # transform into force curve
 
-def transform(main_path, paths_folder, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset):
+def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset):
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
 
@@ -264,9 +264,8 @@ def transform(main_path, paths_folder, k, R_eff, FoR_threshold, plotranges, sing
     ----------
     main_path : pathlib.Path or str
             Path to the root directory containing measurement subfolders.
-    paths_folder : str or pathlib.Path
-            Argument passed to `load_fitranges` to locate the measurements and
-            per-measurement fit ranges.
+    fitranges_df: pd.DataFrame
+            DataFrame containing the folders that should be processed and the corresponding fit ranges.
     k: float
             Spring constant in N/m.
     R_eff: float
@@ -318,11 +317,11 @@ def transform(main_path, paths_folder, k, R_eff, FoR_threshold, plotranges, sing
     #Calculate the scaling factor depending on the single plot width
     scaling_factor = cal_scaling_factor(singleplot_width)
 
-    #--- Load pathnames and fitranges ---#
+    #--- Extract fitranges ---#
     print(str(main_path))
-    pathnames, fitranges = load_fitranges(paths_folder)
+    fitranges = fitranges_df.drop(fitranges_df.columns[0], axis=1).copy()
 
-    for directory in pathnames.itertuples(index=True):
+    for directory in fitranges_df.itertuples(index=True):
 
         #--- Extract measurement, spring contant and R_eff ---#
         idx = directory[0]
