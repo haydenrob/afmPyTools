@@ -235,7 +235,7 @@ def split_approach_retract(main_path, paths_folder, plot_width=10):
 
     # transform into force curve
 
-def transform(main_path, paths_folder, plotranges, FoR_threshold, singleplot_width, ncols, nth, TrOrRe, scale_inset):
+def transform(main_path, paths_folder, plotranges, k, R_eff, FoR_threshold, singleplot_width, ncols, nth, TrOrRe, scale_inset):
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
 
@@ -273,6 +273,10 @@ def transform(main_path, paths_folder, plotranges, FoR_threshold, singleplot_wid
     plotranges : dict
             Dictionary of plot limits and inset zoom parameters used by plotting
             helpers.
+    k: float
+            Spring constant in N/m.
+    R_eff: float
+            Effective radius in m.
     FoR_threshold : float
             Threshold used by `conversion` to decide how to compute force-over-
             separation (FoR) related quantities.
@@ -326,8 +330,6 @@ def transform(main_path, paths_folder, plotranges, FoR_threshold, singleplot_wid
         #--- Extract measurement, spring contant and R_eff ---#
         idx = directory[0]
         measurement = directory[1]
-        k = directory[2]
-        R_eff = directory[3]
 
         txt_path = main_path / measurement / 'txt'
         
@@ -397,7 +399,7 @@ def transform(main_path, paths_folder, plotranges, FoR_threshold, singleplot_wid
 
 
 # 4 Merge all curves
-def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, scale_inset, nth, auto_pick, num_markers):
+def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, k, plotranges, scale_inset, nth, auto_pick, num_markers):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
 
@@ -435,6 +437,8 @@ def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, 
             function will loop over these to locate `txt/<run>/Force_vs_Separation`.
     singleplot_width : float
             Width used by plotting helpers to calculate scaling/layout.
+    k: float
+        Spring constant in N/m.
     plotranges : dict
             Dictionary of axis and inset ranges used by plotting utilities.
     scale_inset : float
@@ -487,7 +491,6 @@ def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, 
 
         #--- Extract measurement and spring contant ---#
         measurement = directory[1]
-        k = directory[2]
 
         txt_path = main_path / measurement / 'txt'
         
@@ -656,7 +659,7 @@ def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, 
 
 # 5 smoother master curve
 
-def smooth_mastercurve(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, scale_inset, nth, sigma):
+def smooth_mastercurve(main_path, paths_folder, TrOrRe, singleplot_width, k, plotranges, scale_inset, nth, sigma):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
 
@@ -732,7 +735,7 @@ def smooth_mastercurve(main_path, paths_folder, TrOrRe, singleplot_width, plotra
 
         #--- Extract measurement ---#
         measurement = directory[1]
-        k = directory[2]
+
         txt_path = main_path / measurement / 'txt'
         
         #--- Loop over approach and retraction ---#
