@@ -11,12 +11,12 @@ from afmPyTools.afm_import import *
 
 # split approach and retract data
 
-def split_approach_retract(main_path, paths_folder, plot_width=10):
+def split_approach_retract(main_path, fitranges_df, plot_width=10):
     """
     Split raw .ibw approach/retract traces and save them as text files.
 
     This function scans each measurement directory under `main_path` (the
-    measurement names are obtained from `load_fitranges(paths_folder)`),
+    measurement names are obtained from the 'fitranges` dataframe),
     loads every `.ibw` file found and separates the recorded approach and
     retraction segments. The split point is determined automatically by
     finding peaks in the deflection channel, with a series of fallbacks for
@@ -44,9 +44,8 @@ def split_approach_retract(main_path, paths_folder, plot_width=10):
     ----------
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders (one per experiment).
-    paths_folder : str or pathlib.Path
-            Path used by `load_fitranges` to obtain the list of measurement names
-            and any per-measurement fit ranges.
+    fitranges_df: pd.DataFrame
+            DataFrame containing the folders that should be processed and the corresponding fit ranges.
     plot_width : float, optional
             Width (in inches) used by plotting helpers when producing optional
             inspection figures. Defaults to 10.
@@ -81,11 +80,9 @@ def split_approach_retract(main_path, paths_folder, plot_width=10):
 
     scaling_factor = cal_scaling_factor(plot_width)
 
-    #--- Load pathnames and fitranges ---#
     print(f'Starting with directory {main_path.name}.')
-    pathnames, fitranges = load_fitranges(paths_folder)
-
-    for directory in pathnames.itertuples(index=True):
+    
+    for directory in fitranges_df.itertuples(index=True):
 
         measurement = directory[1]
         
@@ -164,6 +161,7 @@ def split_approach_retract(main_path, paths_folder, plot_width=10):
                         #--- Optional: PLot for inspection ---#
                         plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor)
                         plt.show()
+                        plt.plot()
                         
                     elif len(peaks) == 1:
                         
@@ -176,6 +174,7 @@ def split_approach_retract(main_path, paths_folder, plot_width=10):
                         #--- Optional: PLot for inspection ---#
                         plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor)
                         plt.show()
+                        plt.plot()
                         
                     else:
                         
@@ -185,11 +184,13 @@ def split_approach_retract(main_path, paths_folder, plot_width=10):
                         #--- Optional: PLot for inspection ---#
                         plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor)
                         plt.show()
+                        plt.plot()
                 
                         peak = int(ask_user(len_data, peaks, measurement, filename))   #User can choose between splitting trace and retrace either at first peak, last peak or in the middle of all points
                         print(f'The data were split at index {peak}. The result is shown below.')
                         plot_inspection(data, peaks, Point_numbers, peak, plot_width, scaling_factor)
                         plt.show()
+                        plt.plot()
                         
                     approach = data[:peak+1]
                     retraction = data[peak+1:] if len(data[:,2]) < 2*peak+1 else data[peak+1:2*peak+1]   #Approach is always one data point longer than retraction. Only in case that the whole dataset is not 2 times as long as the position of the maximum, retraction runs flexible to the end of the dataset
@@ -235,7 +236,7 @@ def split_approach_retract(main_path, paths_folder, plot_width=10):
 
     # transform into force curve
 
-def transform(main_path, paths_folder, plotranges, FoR_threshold, singleplot_width, ncols, nth, TrOrRe, scale_inset):
+def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset):
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
 
@@ -267,15 +268,18 @@ def transform(main_path, paths_folder, plotranges, FoR_threshold, singleplot_wid
     ----------
     main_path : pathlib.Path or str
             Path to the root directory containing measurement subfolders.
-    paths_folder : str or pathlib.Path
-            Argument passed to `load_fitranges` to locate the measurements and
-            per-measurement fit ranges.
-    plotranges : dict
-            Dictionary of plot limits and inset zoom parameters used by plotting
-            helpers.
+    fitranges_df: pd.DataFrame
+            DataFrame containing the folders that should be processed and the corresponding fit ranges.
+    k: float
+            Spring constant in N/m.
+    R_eff: float
+            Effective radius in m.
     FoR_threshold : float
             Threshold used by `conversion` to decide how to compute force-over-
             separation (FoR) related quantities.
+    plotranges : dict
+            Dictionary of plot limits and inset zoom parameters used by plotting
+            helpers.
     singleplot_width : float
             Width used by plotting helpers to calculate figure/layout scaling.
     ncols : int
@@ -317,17 +321,15 @@ def transform(main_path, paths_folder, plotranges, FoR_threshold, singleplot_wid
     #Calculate the scaling factor depending on the single plot width
     scaling_factor = cal_scaling_factor(singleplot_width)
 
-    #--- Load pathnames and fitranges ---#
+    #--- Extract fitranges ---#
     print(str(main_path))
-    pathnames, fitranges = load_fitranges(paths_folder)
+    fitranges = fitranges_df.drop(fitranges_df.columns[0], axis=1).copy()
 
-    for directory in pathnames.itertuples(index=True):
+    for directory in fitranges_df.itertuples(index=True):
 
         #--- Extract measurement, spring contant and R_eff ---#
         idx = directory[0]
         measurement = directory[1]
-        k = directory[2]
-        R_eff = directory[3]
 
         txt_path = main_path / measurement / 'txt'
         
@@ -393,11 +395,17 @@ def transform(main_path, paths_folder, plotranges, FoR_threshold, singleplot_wid
             fitparams = pd.concat(fitparams_list, ignore_index=True)
             fitparams.to_csv(FvsSep_path / 'SavedData.txt', sep='\t', index=False)
 
+            #--- Display & close figures ---#
+            plt.show(block=False)
+            plt.pause(0.1)
+            plt.close(fig_force)
+            plt.close(fig_FoR)
+
     print(f'Finished with directory {main_path.name}.')
 
 
 # 4 Merge all curves
-def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, scale_inset, nth, auto_pick, num_markers):
+def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, auto_pick, num_markers):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
 
@@ -427,12 +435,13 @@ def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, 
     ----------
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders.
-    paths_folder : str or pathlib.Path
-            Path (or identifier) passed to `load_fitranges` to obtain
-            measurement names, spring constants and any fit ranges.
+    fitranges_df: pd.DataFrame
+            DataFrame containing the folders that should be processed and the corresponding fit ranges.
     TrOrRe : iterable of str
             Iterable of run names to process (e.g. ("trace", "retrace")). The
             function will loop over these to locate `txt/<run>/Force_vs_Separation`.
+    k: float
+            Spring constant in N/m.
     singleplot_width : float
             Width used by plotting helpers to calculate scaling/layout.
     plotranges : dict
@@ -475,19 +484,15 @@ def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, 
         desired.
     """
 
-    #--- Load pathnames and fitranges ---#
     print(str(main_path))
-    pathnames, fitranges = load_fitranges(paths_folder)
 
     #Calculate the scaling factor depending on the single plot width
     scaling_factor = cal_scaling_factor(singleplot_width)   
 
-
-    for directory in pathnames.itertuples(index=True):
+    for directory in fitranges_df.itertuples(index=True):
 
         #--- Extract measurement and spring contant ---#
         measurement = directory[1]
-        k = directory[2]
 
         txt_path = main_path / measurement / 'txt'
         
@@ -651,12 +656,18 @@ def merge_curves(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, 
             #--- Information for user---#
             print(f'{len_wavelist} out of {num_fvssepfiles} curves merged. Moving on to the next folder.')
 
+            #--- Display & close figures ---#
+            plt.show(block=False)
+            plt.pause(0.1)
+            plt.close(fig_force)
+            plt.close(fig_FoR)
+
         print(f'Finished with directory {main_path.name}.')
 
 
 # 5 smoother master curve
 
-def smooth_mastercurve(main_path, paths_folder, TrOrRe, singleplot_width, plotranges, scale_inset, nth, sigma):
+def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
 
@@ -672,12 +683,13 @@ def smooth_mastercurve(main_path, paths_folder, TrOrRe, singleplot_width, plotra
     ----------
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders.
-    paths_folder : str or pathlib.Path
-            Path (or identifier) passed to `load_fitranges` to obtain
-            measurement names and fit ranges.
+    fitranges_df: pd.DataFrame
+            DataFrame containing the folders that should be processed and the corresponding fit ranges.
     TrOrRe : iterable of str
             Iterable of run names to process (usually ["trace", "retrace"] or
             similar). The function will loop over these to locate `extra` folders.
+    k: float
+            Spring constant in N/m.        
     singleplot_width : float
             Width used by plotting helpers to calculate scaling/layout.
     plotranges : dict
@@ -720,19 +732,16 @@ def smooth_mastercurve(main_path, paths_folder, TrOrRe, singleplot_width, plotra
         same names used here (e.g. 'separationMaster_smth', 'forceMaster_smth').
     """
     
-    #--- Load pathnames and fitranges ---#
     print(str(main_path))
-    pathnames, fitranges = load_fitranges(paths_folder)
 
     #Calculate the scaling factor depending on the single plot width    
     scaling_factor = cal_scaling_factor(singleplot_width)   
 
-
-    for directory in pathnames.itertuples(index=True):
+    for directory in fitranges_df.itertuples(index=True):
 
         #--- Extract measurement ---#
         measurement = directory[1]
-        k = directory[2]
+
         txt_path = main_path / measurement / 'txt'
         
         #--- Loop over approach and retraction ---#
@@ -805,5 +814,11 @@ def smooth_mastercurve(main_path, paths_folder, TrOrRe, singleplot_width, plotra
 
             #--- Saves smoothed data ---#
             save_mastercurves(separationMaster_smth, forceMaster_smth, forceMaster_smth_FoR, extra_path)
+
+            #--- Display & close figures ---#
+            plt.show(block=False)
+            plt.pause(0.1)
+            plt.close(fig_force)
+            plt.close(fig_FoR)
 
     print(f'Finished with directory {main_path.name}.')
