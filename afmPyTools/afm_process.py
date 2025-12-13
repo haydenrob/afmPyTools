@@ -2,7 +2,7 @@ import pandas as pd
 import igor
 import igor.binarywave
 from scipy.signal import find_peaks
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter1d, zoom
 import pathlib as pl
 
 from afmPyTools.afm_plotting import *
@@ -692,7 +692,7 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
 
 # 5 smoother master curve
 
-def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma):
+def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma, plot=Plot.both):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
 
@@ -731,6 +731,9 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
             by `scipy.ndimage.gaussian_filter1d` to smooth the `forceMaster` and
             `forceMaster_FoR` series. Must be >= 0. Larger values produce stronger
             smoothing.
+    plot: Flag
+            Determines whether to plot nothing (Plot.none), the force (Plot.force),
+            FoR (Plot.FoR) or both (Plot.both).
 
     Returns
     -------
@@ -792,59 +795,61 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
             separationMaster_smth = zsnsr_smth.rename('separationMaster_smth')
             separationMaster_smth += forceMaster_smth/k
             
-            #--- Create plot area for grid ---#
-            fig_force = plot_grid(singleplot_width, 1, 2)   #Force
-            fig_FoR = plot_grid(singleplot_width, 1, 2)     #FoR
+            if plot != Plot.none:                             #Check whether plotting is desired
+                #--- Create plot area for grid ---#
+                if Plot.force in plot:   #Force
+                    fig_force = plot_grid(singleplot_width, 1, 2)
+                if Plot.FoR in plot:     #FoR
+                    fig_FoR = plot_grid(singleplot_width, 1, 2)
             
-            #--- Create left cell ---#
-            cell_rect = cal_cell(0, 1, 2)
-            #Force
-            ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-            fig_force.text(0.25, 1, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
-            #FoR
-            ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-            fig_FoR.text(0.25, 1, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                #--- Create left cell ---#
+                cell_rect = cal_cell(0, 1, 2)
+                if Plot.force in plot:   #Force
+                    ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
+                    fig_force.text(0.25, 1, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                if Plot.FoR in plot:     #FoR
+                    ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
+                    fig_FoR.text(0.25, 1, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
 
-            #--- Create right cell ---#
-            cell_rect = cal_cell(1, 1, 2)
-            #Force
-            ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-            fig_force.text(0.75, 1, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
-            #FoR
-            ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-            fig_FoR.text(0.75, 1, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                #--- Create right cell ---#
+                cell_rect = cal_cell(1, 1, 2)
+                if Plot.force in plot:   #Force
+                    ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
+                    fig_force.text(0.75, 1, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                if Plot.FoR in plot:     #FoR
+                    ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
+                    fig_FoR.text(0.75, 1, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
             
-            #--- Thinning for plotting ---#
-            separationMaster_thin, forceMaster_thin, forceMaster_thin_FoR = separationMaster[::nth], forceMaster[::nth], forceMaster_FoR[::nth]
-            separationMaster_smth_thin, forceMaster_smth_thin, forceMaster_smth_thin_FoR = separationMaster_smth[::nth], forceMaster_smth[::nth], forceMaster_smth_FoR[::nth]
+                #--- Thinning for plotting ---#
+                separationMaster_thin, forceMaster_thin, forceMaster_thin_FoR = separationMaster[::nth], forceMaster[::nth], forceMaster_FoR[::nth]
+                separationMaster_smth_thin, forceMaster_smth_thin, forceMaster_smth_thin_FoR = separationMaster_smth[::nth], forceMaster_smth[::nth], forceMaster_smth_FoR[::nth]
             
-            #--- Plot in cells ---#
-            #Force
-            plot_smoothed(ax1_force, ax1_ins_force, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin, forceMaster_smth_thin, scaling_factor)
-            plot_smoothed(ax2_force, ax2_ins_force, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin, forceMaster_smth_thin, scaling_factor)
-            #FoR
-            plot_smoothed(ax1_FoR, ax1_ins_FoR, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin_FoR, forceMaster_smth_thin_FoR, scaling_factor)
-            plot_smoothed(ax2_FoR, ax2_ins_FoR, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin_FoR, forceMaster_smth_thin_FoR, scaling_factor)
+                #--- Plot in cells ---#
+                if Plot.force in plot:   #Force
+                    plot_smoothed(ax1_force, ax1_ins_force, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin, forceMaster_smth_thin, scaling_factor)
+                    plot_smoothed(ax2_force, ax2_ins_force, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin, forceMaster_smth_thin, scaling_factor)
+                if Plot.FoR in plot:     #FoR
+                    plot_smoothed(ax1_FoR, ax1_ins_FoR, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin_FoR, forceMaster_smth_thin_FoR, scaling_factor)
+                    plot_smoothed(ax2_FoR, ax2_ins_FoR, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin_FoR, forceMaster_smth_thin_FoR, scaling_factor)
             
-            #--- Rescale axes ---#
-            plotranges_temp = copy.deepcopy(plotranges)
-            plotranges_temp = dynamic_plotranges(separationMaster, forceMaster, forceMaster_FoR, plotranges)
-            #Force
-            scale_axes(ax1_force, ax1_ins_force, plotranges_temp, scale_inset, 'force')
-            scale_axes(ax2_force, ax2_ins_force, plotranges_temp, scale_inset, 'force')
-            zoom(ax2_force[1,1], plotranges['Baseline']['BL_Zoom_Fmin'], plotranges['Baseline']['BL_Zoom_Fmax'], plotranges['Baseline']['BL_Zoom_Fsteps'])
-            #FoR
-            scale_axes(ax1_FoR, ax1_ins_FoR, plotranges_temp, scale_inset, 'FoR')
-            scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
-            zoom(ax2_FoR[1,1], plotranges['Baseline']['BL_Zoom_FoRmin'], plotranges['Baseline']['BL_Zoom_FoRmax'], plotranges['Baseline']['BL_Zoom_FoRsteps'])
+                #--- Rescale axes ---#
+                plotranges_temp = copy.deepcopy(plotranges)
+                plotranges_temp = dynamic_plotranges(separationMaster, forceMaster, forceMaster_FoR, plotranges)
+                if Plot.force in plot:   #Force
+                    scale_axes(ax1_force, ax1_ins_force, plotranges_temp, scale_inset, 'force')
+                    scale_axes(ax2_force, ax2_ins_force, plotranges_temp, scale_inset, 'force')
+                    zoom(ax2_force[1,1], plotranges['Baseline']['BL_Zoom_Fmin'], plotranges['Baseline']['BL_Zoom_Fmax'], plotranges['Baseline']['BL_Zoom_Fsteps'])
+                if Plot.FoR in plot:     #FoR
+                    scale_axes(ax1_FoR, ax1_ins_FoR, plotranges_temp, scale_inset, 'FoR')
+                    scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
+                    zoom(ax2_FoR[1,1], plotranges['Baseline']['BL_Zoom_FoRmin'], plotranges['Baseline']['BL_Zoom_FoRmax'], plotranges['Baseline']['BL_Zoom_FoRsteps'])
+
+                #--- Display & close figures ---#
+                plt.show(block=False)
+                plt.pause(0.1)
+                plt.close()
 
             #--- Saves smoothed data ---#
             save_mastercurves(separationMaster_smth, forceMaster_smth, forceMaster_smth_FoR, extra_path)
-
-            #--- Display & close figures ---#
-            plt.show(block=False)
-            plt.pause(0.1)
-            plt.close(fig_force)
-            plt.close(fig_FoR)
 
     print(f'Finished with directory {main_path.name}.')
