@@ -524,40 +524,41 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             #--- Create list of force curves ---#
             SavedData = pd.read_csv(FvsSep_path / 'SavedData.txt', sep='\t', header=0)
             num_fvssepfiles = SavedData.shape[0]   #Number of force curves
-                    
-            #--- Create colormaps ---#
-            colormap, colormap_dark = create_colormaps(num_fvssepfiles)
 
-            #--- Create plot area for grid ---#
-            if Plot.force in plot:   #Force
-                fig_force = plot_grid(singleplot_width, 1, 2)
-            if Plot.FoR in plot:     #FoR
-                fig_FoR = plot_grid(singleplot_width, 1, 2)
-            
-            #--- Create left cell ---#
-            cell_rect = cal_cell(0, 1, 2)
-            if Plot.force in plot:   #Force
-                ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-                fig_force.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
-            if Plot.FoR in plot:     #FoR
-                ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-                fig_FoR.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)        
+            if plot != Plot.none:                         #Check whether plotting is desired        
+                #--- Create colormaps ---#
+                colormap, colormap_dark = create_colormaps(num_fvssepfiles)
 
-            #--- Create right cell ---#
-            cell_rect = cal_cell(1, 1, 2)
-            if Plot.force in plot:   #Force
-                ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-                fig_force.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
-            if Plot.FoR in plot:     #FoR
-                ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-                fig_FoR.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                #--- Create plot area for grid ---#
+                if Plot.force in plot:   #Force
+                    fig_force = plot_grid(singleplot_width, 1, 2)
+                if Plot.FoR in plot:     #FoR
+                    fig_FoR = plot_grid(singleplot_width, 1, 2)
+                
+                #--- Create left cell ---#
+                cell_rect = cal_cell(0, 1, 2)
+                if Plot.force in plot:   #Force
+                    ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
+                    fig_force.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                if Plot.FoR in plot:     #FoR
+                    ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
+                    fig_FoR.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)        
+
+                #--- Create right cell ---#
+                cell_rect = cal_cell(1, 1, 2)
+                if Plot.force in plot:   #Force
+                    ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
+                    fig_force.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                if Plot.FoR in plot:     #FoR
+                    ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
+                    fig_FoR.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
             
             #--- Create empty list for dataframes ---#
             df_list = []
 
             #--- Prepare wavelist ---#
             wavelist = SavedData['filename'].copy()
-                    
+
             #--- Create & merge masks ---#
             mask_CC = create_mask(SavedData, r'constant compliance residual standard deviation / \si{\volt}', multiples)
             mask_BL = create_mask(SavedData, r'baseline residual standard deviation / \si{\volt}', multiples)
@@ -566,7 +567,7 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             #--- Update wavelist ---#
             if auto_pick:
                 wavelist = wavelist[mask]
-            
+       
             #--- Loop over all force curves ---#
             for num, rawfile in enumerate(SavedData['filename']):
 
@@ -600,6 +601,8 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
                         plot_merged(ax1_FoR, ax1_ins_FoR, separation_thin, FoR_thin, colormap[num], scaling_factor, number = num)
 
                 #--- Convert separation back to zsnsr for sorting ---#
+                if auto_pick and rawfile not in wavelist.values:
+                    continue
                 fvssepfile_df.iloc[:, 0] -= fvssepfile_df.iloc[:, 1]/k
                 fvssepfile_df.rename(columns={fvssepfile_df.columns[0]: 'zsnsr'}, inplace=True)   #Renaming to 'zsnsr'
                 df_list.append(fvssepfile_df)
