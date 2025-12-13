@@ -4,10 +4,20 @@ import matplotlib
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import numpy as np
+from enum import Flag, auto
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
 from afmPyTools.afm_additional import *
 
+
+class Plot(Flag):
+    """
+    Enables choosing the type of plot    
+    """
+    none   = 0
+    force  = auto()
+    FoR = auto()
+    both   = force | FoR
 
 
 def replace_nones(obj, replacement, parent_key=None):
@@ -28,7 +38,6 @@ def replace_nones(obj, replacement, parent_key=None):
             return replacement
     else:
         return obj
-
 
 
 def cal_scaling_factor(figwidth, ref_figwidth=10): 

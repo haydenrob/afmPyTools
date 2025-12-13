@@ -236,7 +236,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
 
     # transform into force curve
 
-def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset):
+def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset, plot=Plot.both):
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
 
@@ -291,6 +291,9 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
             Iterable of run names to process (e.g. ("trace","retrace")).
     scale_inset : float
             Scaling factor used for inset plots and legends.
+    plot: Flag
+            Determines whether to plot nothing (Plot.none), the force (Plot.force),
+            FoR (Plot.FoR) or both (Plot.both).
 
     Returns
     -------
@@ -351,8 +354,10 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
 
             #--- Create plot area for grid ---#
             nrows = cal_rows(ncols, num_rawfiles)
-            fig_force = plot_grid(singleplot_width, nrows, ncols)   #Force
-            fig_FoR = plot_grid(singleplot_width, nrows, ncols)     #FoR
+            if Plot.force in plot:
+                fig_force = plot_grid(singleplot_width, nrows, ncols)   #Force
+            if Plot.FoR in plot:
+                fig_FoR = plot_grid(singleplot_width, nrows, ncols)     #FoR
             
             #--- Loop over all force curves ---#
             for num, rawfile in enumerate(rawfiles):
@@ -371,21 +376,24 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                     print(f"Skipping {title} due to invalid fit range.")
                     continue
                 
-                #--- Calculate dynamic plotranges ---#
-                plotranges_temp = copy.deepcopy(plotranges)
-                plotranges_temp = dynamic_plotranges(separation, force, FoR, plotranges)
-                
-                #--- Calculate position and size of cell ---#
-                cell_rect = cal_cell(num, nrows, ncols)
+                if plot != Plot.none:                         #Check whether plotting is desired
+                    #--- Calculate dynamic plotranges ---#
+                    plotranges_temp = copy.deepcopy(plotranges)
+                    plotranges_temp = dynamic_plotranges(separation, force, FoR, plotranges)
+                    
+                    #--- Calculate position and size of cell ---#
+                    cell_rect = cal_cell(num, nrows, ncols)
 
-                #--- Thinning for plotting ---#
-                separation_thin, force_thin, FoR_thin = separation[::nth], force[::nth], FoR[::nth]
+                    #--- Thinning for plotting ---#
+                    separation_thin, force_thin, FoR_thin = separation[::nth], force[::nth], FoR[::nth]
                 
                 #--- Plot in cell ---#
-                ax_force, ax_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'force', title)   #Force
-                plot_data_in_cell(ax_force, ax_ins_force, separation_thin, force_thin, idx, fitranges_temp, scaling_factor)                                      #Force
-                ax_FoR, ax_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'FoR', title)           #FoR
-                plot_data_in_cell(ax_FoR, ax_ins_FoR, separation_thin, FoR_thin, idx, fitranges_temp,scaling_factor)                                            #FoR
+                if Plot.force in plot:
+                    ax_force, ax_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'force', title)   #Force
+                    plot_data_in_cell(ax_force, ax_ins_force, separation_thin, force_thin, idx, fitranges_temp, scaling_factor)              #Force
+                if Plot.FoR in plot:    
+                    ax_FoR, ax_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'FoR', title)           #FoR
+                    plot_data_in_cell(ax_FoR, ax_ins_FoR, separation_thin, FoR_thin, idx, fitranges_temp,scaling_factor)                     #FoR
 
                 #--- Save force and separation ---#
                 counter = title.split('_')[-2]
@@ -395,11 +403,11 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
             fitparams = pd.concat(fitparams_list, ignore_index=True)
             fitparams.to_csv(FvsSep_path / 'SavedData.txt', sep='\t', index=False)
 
-            #--- Display & close figures ---#
-            plt.show(block=False)
-            plt.pause(0.1)
-            plt.close(fig_force)
-            plt.close(fig_FoR)
+            if plot != Plot.none:                             #Check whether plotting is desired
+                #--- Display & close figures ---#
+                plt.show(block=False)
+                plt.pause(0.1)
+                plt.close()
 
     print(f'Finished with directory {main_path.name}.')
 
