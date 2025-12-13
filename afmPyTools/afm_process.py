@@ -355,10 +355,10 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
 
             #--- Create plot area for grid ---#
             nrows = cal_rows(ncols, num_rawfiles)
-            if Plot.force in plot:
-                fig_force = plot_grid(singleplot_width, nrows, ncols)   #Force
-            if Plot.FoR in plot:
-                fig_FoR = plot_grid(singleplot_width, nrows, ncols)     #FoR
+            if Plot.force in plot:   #Force
+                fig_force = plot_grid(singleplot_width, nrows, ncols)
+            if Plot.FoR in plot:     #FoR
+                fig_FoR = plot_grid(singleplot_width, nrows, ncols)
             
             #--- Loop over all force curves ---#
             for num, rawfile in enumerate(rawfiles):
@@ -389,12 +389,12 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                     separation_thin, force_thin, FoR_thin = separation[::nth], force[::nth], FoR[::nth]
                 
                 #--- Plot in cell ---#
-                if Plot.force in plot:
-                    ax_force, ax_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'force', title)   #Force
-                    plot_data_in_cell(ax_force, ax_ins_force, separation_thin, force_thin, idx, fitranges_temp, scaling_factor)              #Force
-                if Plot.FoR in plot:    
-                    ax_FoR, ax_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'FoR', title)           #FoR
-                    plot_data_in_cell(ax_FoR, ax_ins_FoR, separation_thin, FoR_thin, idx, fitranges_temp,scaling_factor)                     #FoR
+                if Plot.force in plot:   #Force
+                    ax_force, ax_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'force', title)   
+                    plot_data_in_cell(ax_force, ax_ins_force, separation_thin, force_thin, idx, fitranges_temp, scaling_factor)
+                if Plot.FoR in plot:     #FoR
+                    ax_FoR, ax_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'FoR', title)
+                    plot_data_in_cell(ax_FoR, ax_ins_FoR, separation_thin, FoR_thin, idx, fitranges_temp,scaling_factor)
 
                 #--- Save force and separation ---#
                 counter = title.split('_')[-2]
@@ -705,7 +705,8 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders.
     fitranges_df: pd.DataFrame
-            DataFrame containing the folders that should be processed and the corresponding fit ranges.
+            DataFrame containing the folders that should be processed and the
+            corresponding fit ranges.
     TrOrRe : iterable of str
             Iterable of run names to process (usually ["trace", "retrace"] or
             similar). The function will loop over these to locate `extra` folders.
