@@ -235,7 +235,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
 
     # transform into force curve
 
-def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset, plot=Plot.both):
+def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset, plot=Plot.both, save=True):
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
 
@@ -294,6 +294,8 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
     plot: Flag
             Determines whether to plot nothing (Plot.none), the force (Plot.force),
             FoR (Plot.FoR) or both (Plot.both).
+    save: boolean
+            If True, the created plots are saved to disk.
 
     Returns
     -------
@@ -414,7 +416,7 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
 
 # 4 Merge all curves
 
-def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, num_markers, auto_pick, multiples, plot=Plot.both):
+def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, num_markers, auto_pick, multiples, plot=Plot.both, save=True):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
 
@@ -474,6 +476,8 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
     plot: Flag
             Determines whether to plot nothing (Plot.none), the force (Plot.force),
             FoR (Plot.FoR) or both (Plot.both).
+    save: boolean
+            If True, the created plots are saved to disk.
 
     Returns
     -------
@@ -694,7 +698,7 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
 
 # 5 smoother master curve
 
-def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma, plot=Plot.both):
+def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma, plot=Plot.both, save=True):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
 
@@ -736,6 +740,8 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
     plot: Flag
             Determines whether to plot nothing (Plot.none), the force (Plot.force),
             FoR (Plot.FoR) or both (Plot.both).
+    save: boolean
+            If True, the created plots are saved to disk.
 
     Returns
     -------
