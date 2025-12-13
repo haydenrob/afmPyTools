@@ -414,7 +414,7 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
 
 
 # 4 Merge all curves
-def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, auto_pick, num_markers):
+def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, auto_pick, num_markers, plot=Plot.both):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
 
@@ -445,7 +445,8 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders.
     fitranges_df: pd.DataFrame
-            DataFrame containing the folders that should be processed and the corresponding fit ranges.
+            DataFrame containing the folders that should be processed and the
+            corresponding fit ranges.
     TrOrRe : iterable of str
             Iterable of run names to process (e.g. ("trace", "retrace")). The
             function will loop over these to locate `txt/<run>/Force_vs_Separation`.
@@ -466,6 +467,9 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
     num_markers : int
             Number of markers to show in the inset legend; used to select a
             representative subset of curves for the legend.
+    plot: Flag
+            Determines whether to plot nothing (Plot.none), the force (Plot.force),
+            FoR (Plot.FoR) or both (Plot.both).
 
     Returns
     -------
@@ -521,26 +525,28 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             colormap, colormap_dark = create_colormaps(num_fvssepfiles)
 
             #--- Create plot area for grid ---#
-            fig_force = plot_grid(singleplot_width, 1, 2)   #Force
-            fig_FoR = plot_grid(singleplot_width, 1, 2)     #FoR
+            if Plot.force in plot:   #Force
+                fig_force = plot_grid(singleplot_width, 1, 2)
+            if Plot.FoR in plot:     #FoR
+                fig_FoR = plot_grid(singleplot_width, 1, 2)
             
             #--- Create left cell ---#
             cell_rect = cal_cell(0, 1, 2)
-            #Force
-            ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-            fig_force.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
-            #FoR
-            ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-            fig_FoR.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)        
+            if Plot.force in plot:   #Force
+                ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
+                fig_force.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+            if Plot.FoR in plot:     #FoR
+                ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
+                fig_FoR.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)        
 
             #--- Create right cell ---#
             cell_rect = cal_cell(1, 1, 2)
-            #Force
-            ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-            fig_force.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
-            #FoR
-            ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-            fig_FoR.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+            if Plot.force in plot:   #Force
+                ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
+                fig_force.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+            if Plot.FoR in plot:     #FoR
+                ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
+                fig_FoR.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
             
             #--- Create empty list for dataframes ---#
             df_list = []
@@ -562,30 +568,33 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
 
                 #--- Loading single force curveinto dataframe ---#
                 fvssepfile = 'Force_vs_Separation' + rawfile.split('_')[-2] + '.txt'   #Convert name of raw data file to transformed one
-                fvssepfile_df = load_data(FvsSep_path / fvssepfile, Reverse=False)        #Returns transformed data, fvssepfile_df.iloc[:, 0] = separation, fvssepfile_df.iloc[:, 1] = force and fvssepfile_df.iloc[:, 1] = FoR  
+                fvssepfile_df = load_data(FvsSep_path / fvssepfile, Reverse=False)     #Returns transformed data, fvssepfile_df.iloc[:, 0] = separation, fvssepfile_df.iloc[:, 1] = force and fvssepfile_df.iloc[:, 1] = FoR  
                 
                 #--- Extracting separation, force and FoR ---#
                 separation = fvssepfile_df.iloc[:, 0].copy()
                 force = fvssepfile_df.iloc[:, 1].copy()
                 FoR = fvssepfile_df.iloc[:, 2].copy()
 
-                #--- Thinning for plotting ---#
-                separation_thin, force_thin, FoR_thin = separation[::nth], force[::nth], FoR[::nth]
+                if plot != Plot.none:                             #Check whether plotting is desired
+                    #--- Thinning for plotting ---#
+                    separation_thin, force_thin, FoR_thin = separation[::nth], force[::nth], FoR[::nth]
 
-                #--- Check if file is in wavelist ---#
-                if auto_pick and rawfile not in wavelist.values:
-                    #Force
-                    plot_merged(ax1_force, ax1_ins_force, separation_thin[-2:], force_thin[-2:], colormap[num], scaling_factor, number = num)   #Dummy curve for legend
-                    plot_merged(ax1_force, ax1_ins_force, separation_thin, force_thin, 'darkgrey', scaling_factor)                              #Real curve
-                    #FoR
-                    plot_merged(ax1_FoR, ax1_ins_FoR, separation_thin[-2:], FoR_thin[-2:], colormap[num], scaling_factor, number = num)   #Dummy curve for legend
-                    plot_merged(ax1_FoR, ax1_ins_FoR, separation_thin, FoR_thin, 'darkgrey', scaling_factor)                              #Real curve
-                    continue
-                    
-                #--- Plot in cell ---#
-                plot_merged(ax1_force, ax1_ins_force, separation_thin, force_thin, colormap[num], scaling_factor, number = num)   #Force
-                plot_merged(ax1_FoR, ax1_ins_FoR, separation_thin, FoR_thin, colormap[num], scaling_factor, number = num)         #FoR
-                
+                    #--- Check if file is in wavelist ---#
+                    if auto_pick and rawfile not in wavelist.values:
+                        if Plot.force in plot:   #Force
+                            plot_merged(ax1_force, ax1_ins_force, separation_thin[-2:], force_thin[-2:], colormap[num], scaling_factor, number = num)   #Dummy curve for legend
+                            plot_merged(ax1_force, ax1_ins_force, separation_thin, force_thin, 'darkgrey', scaling_factor)                              #Real curve
+                        if Plot.FoR in plot:     #FoR
+                            plot_merged(ax1_FoR, ax1_ins_FoR, separation_thin[-2:], FoR_thin[-2:], colormap[num], scaling_factor, number = num)   #Dummy curve for legend
+                            plot_merged(ax1_FoR, ax1_ins_FoR, separation_thin, FoR_thin, 'darkgrey', scaling_factor)                              #Real curve
+                        continue
+                        
+                    #--- Plot in cell ---#
+                    if Plot.force in plot:   #Force
+                        plot_merged(ax1_force, ax1_ins_force, separation_thin, force_thin, colormap[num], scaling_factor, number = num)
+                    if Plot.FoR in plot:     #FoR
+                        plot_merged(ax1_FoR, ax1_ins_FoR, separation_thin, FoR_thin, colormap[num], scaling_factor, number = num)
+
                 #--- Convert separation back to zsnsr for sorting ---#
                 fvssepfile_df.iloc[:, 0] -= fvssepfile_df.iloc[:, 1]/k
                 fvssepfile_df.rename(columns={fvssepfile_df.columns[0]: 'zsnsr'}, inplace=True)   #Renaming to 'zsnsr'
@@ -607,56 +616,59 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             forceMaster = fvssepfile_df_sorted.iloc[:, 1].rename('forceMaster')
             forceMaster_FoR = fvssepfile_df_sorted.iloc[:, 2].rename('forceMaster_FoR')
 
-            #--- Thinning for plotting ---#
-            separationMaster_thin, forceMaster_thin, forceMaster_thin_FoR = separationMaster[::nth], forceMaster[::nth], forceMaster_FoR[::nth]
+            if plot != Plot.none:                             #Check whether plotting is desired
+                #--- Thinning for plotting ---#
+                separationMaster_thin, forceMaster_thin, forceMaster_thin_FoR = separationMaster[::nth], forceMaster[::nth], forceMaster_FoR[::nth]
             
-            #--- Plot in cell ---#
-            plot_merged(ax2_force, ax2_ins_force, separationMaster_thin, forceMaster_thin, 'darkgrey', scaling_factor)   #Force
-            plot_merged(ax2_FoR, ax2_ins_FoR, separationMaster_thin, forceMaster_thin_FoR, 'darkgrey', scaling_factor)   #FoR
+                #--- Plot in cell ---#
+                if Plot.force in plot:   #Force
+                    plot_merged(ax2_force, ax2_ins_force, separationMaster_thin, forceMaster_thin, 'darkgrey', scaling_factor)
+                if Plot.FoR in plot:     #FoR
+                    plot_merged(ax2_FoR, ax2_ins_FoR, separationMaster_thin, forceMaster_thin_FoR, 'darkgrey', scaling_factor)
 
-            #--- Rescale axes ---#
-            plotranges_temp = copy.deepcopy(plotranges)
-            plotranges_temp = dynamic_plotranges(separationMaster, forceMaster, forceMaster_FoR, plotranges)
-            #Force
-            scale_axes(ax1_force, ax1_ins_force, plotranges_temp, scale_inset, 'force')
-            scale_axes(ax2_force, ax2_ins_force, plotranges_temp, scale_inset, 'force')
-            #FoR
-            scale_axes(ax1_FoR, ax1_ins_FoR, plotranges_temp, scale_inset, 'FoR')
-            scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
+                #--- Rescale axes ---#
+                plotranges_temp = copy.deepcopy(plotranges)
+                plotranges_temp = dynamic_plotranges(separationMaster, forceMaster, forceMaster_FoR, plotranges)
+                if Plot.force in plot:   #Force
+                    scale_axes(ax1_force, ax1_ins_force, plotranges_temp, scale_inset, 'force')
+                    scale_axes(ax2_force, ax2_ins_force, plotranges_temp, scale_inset, 'force')
+                if Plot.FoR in plot:     #FoR
+                    scale_axes(ax1_FoR, ax1_ins_FoR, plotranges_temp, scale_inset, 'FoR')
+                    scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
 
-            #--- Extract marker labels ---#
-            #Force
-            lines_force = ax1_ins_force.get_lines()                                                                                #Extract all lines and their labels from the inset
-            lines_force = [line for line in lines_force if line.get_marker() != 'None' and not line.get_label().startswith('_')]   #Extract only the markers
-            labels_force = [line.get_label() for line in lines_force]
-            #FoR
-            lines_FoR = ax1_ins_FoR.get_lines()                                                                                #Extract all lines and their labels from the inset
-            lines_FoR = [line for line in lines_FoR if line.get_marker() != 'None' and not line.get_label().startswith('_')]   #Extract only the markers
-            labels_FoR = [line.get_label() for line in lines_FoR]
+                #--- Extract marker labels ---#
+                if Plot.force in plot:   #Force
+                    lines_force = ax1_ins_force.get_lines()                                                                                #Extract all lines and their labels from the inset
+                    lines_force = [line for line in lines_force if line.get_marker() != 'None' and not line.get_label().startswith('_')]   #Extract only the markers
+                    labels_force = [line.get_label() for line in lines_force]
+                if Plot.FoR in plot:     #FoR
+                    lines_FoR = ax1_ins_FoR.get_lines()                                                                                #Extract all lines and their labels from the inset
+                    lines_FoR = [line for line in lines_FoR if line.get_marker() != 'None' and not line.get_label().startswith('_')]   #Extract only the markers
+                    labels_FoR = [line.get_label() for line in lines_FoR]
 
-            #--- Calculate indices ---#
-            #Force
-            num_curves_force = len(lines_force)
-            legend_indices_force = calculate_indices_for_legend(num_curves_force, num_markers)
-            #FoR
-            num_curves_FoR = len(lines_FoR)
-            legend_indices_FoR = calculate_indices_for_legend(num_curves_FoR, num_markers)
+                #--- Calculate indices ---#
+                if Plot.force in plot:   #Force
+                    num_curves_force = len(lines_force)
+                    legend_indices_force = calculate_indices_for_legend(num_curves_force, num_markers)
+                if Plot.FoR in plot:     #FoR
+                    num_curves_FoR = len(lines_FoR)
+                    legend_indices_FoR = calculate_indices_for_legend(num_curves_FoR, num_markers)
 
-            #--- Pick handles and labels ---#
-            #Force
-            handles_force = [lines_force[i] for i in legend_indices_force]
-            legend_labels_force = [labels_force[i] for i in legend_indices_force]
-            #FoR
-            handles_FoR = [lines_FoR[i] for i in legend_indices_FoR]
-            legend_labels_FoR = [labels_FoR[i] for i in legend_indices_FoR]
+                #--- Pick handles and labels ---#
+                if Plot.force in plot:   #Force
+                    handles_force = [lines_force[i] for i in legend_indices_force]
+                    legend_labels_force = [labels_force[i] for i in legend_indices_force]
+                if Plot.FoR in plot:     #FoR
+                    handles_FoR = [lines_FoR[i] for i in legend_indices_FoR]
+                    legend_labels_FoR = [labels_FoR[i] for i in legend_indices_FoR]
 
-            #--- Pick handles and labels ---#
-            #Force
-            leg_force = ax1_ins_force.legend(handles_force, legend_labels_force, title = 'Curve', markerscale=3, alignment='center')
-            leg_force.get_frame().set_linewidth(2*scaling_factor)
-            #FoR
-            leg_FoR = ax1_ins_FoR.legend(handles_FoR, legend_labels_FoR, title = 'Curve', markerscale=3, alignment='center')
-            leg_FoR.get_frame().set_linewidth(2*scaling_factor)
+                #--- Pick handles and labels ---#
+                if Plot.force in plot:   #Force
+                    leg_force = ax1_ins_force.legend(handles_force, legend_labels_force, title = 'Curve', markerscale=3, alignment='center')
+                    leg_force.get_frame().set_linewidth(2*scaling_factor)
+                if Plot.FoR in plot:     #FoR
+                    leg_FoR = ax1_ins_FoR.legend(handles_FoR, legend_labels_FoR, title = 'Curve', markerscale=3, alignment='center')
+                    leg_FoR.get_frame().set_linewidth(2*scaling_factor)
 
             #--- Save mastercurves ---#
             extra_path.mkdir(parents=True, exist_ok=True)   #If necessary: Create 'extra' directory
@@ -665,11 +677,11 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             #--- Information for user---#
             print(f'{len_wavelist} out of {num_fvssepfiles} curves merged. Moving on to the next folder.')
 
-            #--- Display & close figures ---#
-            plt.show(block=False)
-            plt.pause(0.1)
-            plt.close(fig_force)
-            plt.close(fig_FoR)
+            if plot != Plot.none:                             #Check whether plotting is desired
+                #--- Display & close figures ---#
+                plt.show(block=False)
+                plt.pause(0.1)
+                plt.close()
 
         print(f'Finished with directory {main_path.name}.')
 
