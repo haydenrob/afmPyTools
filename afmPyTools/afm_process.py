@@ -233,7 +233,6 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
     print(f'Finished with directory {main_path.name}.')
 
 
-
     # transform into force curve
 
 def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset, plot=Plot.both):
@@ -388,13 +387,13 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                     #--- Thinning for plotting ---#
                     separation_thin, force_thin, FoR_thin = separation[::nth], force[::nth], FoR[::nth]
                 
-                #--- Plot in cell ---#
-                if Plot.force in plot:   #Force
-                    ax_force, ax_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'force', title)   
-                    plot_data_in_cell(ax_force, ax_ins_force, separation_thin, force_thin, idx, fitranges_temp, scaling_factor)
-                if Plot.FoR in plot:     #FoR
-                    ax_FoR, ax_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'FoR', title)
-                    plot_data_in_cell(ax_FoR, ax_ins_FoR, separation_thin, FoR_thin, idx, fitranges_temp,scaling_factor)
+                    #--- Plot in cell ---#
+                    if Plot.force in plot:   #Force
+                        ax_force, ax_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'force', title)   
+                        plot_data_in_cell(ax_force, ax_ins_force, separation_thin, force_thin, idx, fitranges_temp, scaling_factor)
+                    if Plot.FoR in plot:     #FoR
+                        ax_FoR, ax_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'FoR', title)
+                        plot_data_in_cell(ax_FoR, ax_ins_FoR, separation_thin, FoR_thin, idx, fitranges_temp,scaling_factor)
 
                 #--- Save force and separation ---#
                 counter = title.split('_')[-2]
@@ -414,6 +413,7 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
 
 
 # 4 Merge all curves
+
 def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, num_markers, auto_pick, multiples, plot=Plot.both):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
@@ -674,18 +674,17 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
                     leg_FoR = ax1_ins_FoR.legend(handles_FoR, legend_labels_FoR, title = 'Curve', markerscale=3, alignment='center')
                     leg_FoR.get_frame().set_linewidth(2*scaling_factor)
 
+                #--- Display & close figures ---#
+                plt.show(block=False)
+                plt.pause(0.1)
+                plt.close()
+
             #--- Save mastercurves ---#
             extra_path.mkdir(parents=True, exist_ok=True)   #If necessary: Create 'extra' directory
             save_mastercurves(separationMaster, forceMaster, forceMaster_FoR, extra_path)
 
             #--- Information for user---#
             print(f'{len_wavelist} out of {num_fvssepfiles} curves merged. Moving on to the next folder.')
-
-            if plot != Plot.none:                             #Check whether plotting is desired
-                #--- Display & close figures ---#
-                plt.show(block=False)
-                plt.pause(0.1)
-                plt.close()
 
         print(f'Finished with directory {main_path.name}.')
 
