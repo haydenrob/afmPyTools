@@ -414,7 +414,7 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
 
 
 # 4 Merge all curves
-def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, auto_pick, num_markers, plot=Plot.both):
+def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, num_markers, auto_pick, multiples, plot=Plot.both):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
 
@@ -461,12 +461,16 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
     nth : int
             Downsampling step used for plotting (e.g. `series[::nth]`). Must be a
             positive integer. This does not affect saved merged data.
-    auto_pick : bool
-            If True, automatically exclude curves whose baseline or constant-
-            compliance residuals exceed the mask thresholds (see `create_mask`).
     num_markers : int
             Number of markers to show in the inset legend; used to select a
             representative subset of curves for the legend.
+    auto_pick : bool
+            If True, automatically exclude curves whose baseline or constant-
+            compliance residuals exceed the mask thresholds (see `create_mask`).
+    multiples : float
+            If `auto_pick` is True, this value determines how many standard
+            deviations from the mean are allowed when creating the masks for
+            baseline and constant compliance residuals.
     plot: Flag
             Determines whether to plot nothing (Plot.none), the force (Plot.force),
             FoR (Plot.FoR) or both (Plot.both).
@@ -555,8 +559,8 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             wavelist = SavedData['filename'].copy()
                     
             #--- Create & merge masks ---#
-            mask_CC = create_mask(SavedData, r'constant compliance residual standard deviation / \si{\volt}', 1)
-            mask_BL = create_mask(SavedData, r'baseline residual standard deviation / \si{\volt}', 1)
+            mask_CC = create_mask(SavedData, r'constant compliance residual standard deviation / \si{\volt}', multiples)
+            mask_BL = create_mask(SavedData, r'baseline residual standard deviation / \si{\volt}', multiples)
             mask = mask_CC & mask_BL   #Only leave entries for which constant compliance and baseline fits are both within multiples times standard deviation from the mean
 
             #--- Update wavelist ---#
