@@ -851,6 +851,12 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
             separationMaster_smth += forceMaster_smth/k
             
             if plot != Plot.none:                             #Check whether plotting is desired
+
+                #--- Load fit ranges again ---#
+                FvsSep_path = run_path / 'Force_vs_Separation'
+                fitranges_save = pd.read_csv(FvsSep_path / 'fitranges.txt', sep='\t', header=0)
+                fitranges_median = fitranges_save.median(numeric_only=True)
+
                 #--- Create plot area for grid ---#
                 if Plot.force in plot:   #Force
                     fig_force = plot_grid(singleplot_width, 1, 2)
