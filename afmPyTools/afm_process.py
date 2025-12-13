@@ -782,11 +782,14 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
         txt_path = main_path / measurement / 'txt'
         
         #--- Loop over approach and retraction ---#
-        for run in TrOrRe:   
+        for run in TrOrRe:
 
             print(f'{measurement} - {run}')
             run_path = txt_path / run
             extra_path = run_path / 'extra'
+
+            force_file = extra_path / 'F_vs_Sep_Smoothing.png'
+            FoR_file   = extra_path / 'FoR_vs_Sep_Smoothing.png'
 
             #--- Load master curves ---#
             separationMaster, forceMaster, forceMaster_FoR = load_mastercurves(extra_path)
@@ -852,10 +855,26 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                     scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
                     zoom(ax2_FoR[1,1], plotranges['Baseline']['BL_Zoom_FoRmin'], plotranges['Baseline']['BL_Zoom_FoRmax'], plotranges['Baseline']['BL_Zoom_FoRsteps'])
 
+                #--- Save figures ---#
+                if save and Plot.force in plot:   #force
+                    fig_force.savefig(force_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif force_file.exists():
+                    force_file.unlink()
+                if save and Plot.FoR in plot:     #FoR
+                    fig_FoR.savefig(FoR_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif FoR_file.exists():
+                    FoR_file.unlink()
+
                 #--- Display & close figures ---#
                 plt.show(block=False)
                 plt.pause(0.1)
                 plt.close()
+
+            else:   #Delete previous images if no plots are desired
+                if force_file.exists():   #force
+                    force_file.unlink()
+                if FoR_file.exists():     #FoR
+                    FoR_file.unlink()
 
             #--- Saves smoothed data ---#
             save_mastercurves(separationMaster_smth, forceMaster_smth, forceMaster_smth_FoR, extra_path)
