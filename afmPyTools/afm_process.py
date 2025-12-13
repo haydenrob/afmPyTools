@@ -233,9 +233,9 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
     print(f'Finished with directory {main_path.name}.')
 
 
-    # transform into force curve
+# transform into force curve
 
-def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset, plot=Plot.both):
+def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset, plot=Plot.both, save=True):
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
 
@@ -294,6 +294,8 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
     plot: Flag
             Determines whether to plot nothing (Plot.none), the force (Plot.force),
             FoR (Plot.FoR) or both (Plot.both).
+    save: boolean
+            If True, the created plots are saved to disk.
 
     Returns
     -------
@@ -348,6 +350,9 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
             FvsSep_path.mkdir(exist_ok=True)
             extra_path = run_path / 'extra'
 
+            force_file = extra_path / 'F_vs_Sep_Transformation.png'
+            FoR_file   = extra_path / 'FoR_vs_Sep_Transformation.png'
+
             rawfiles = [rawfile for rawfile in run_path.iterdir() if rawfile.is_file() and rawfile.name.endswith ('_RAW.txt')]
             rawfiles.sort()
             num_rawfiles = len(rawfiles)
@@ -399,22 +404,37 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                 counter = title.split('_')[-2]
                 save_fvssep(counter, separation, force, FoR, FvsSep_path)
 
-            #--- Merge fitparams together and save them to text file ---#
-            fitparams = pd.concat(fitparams_list, ignore_index=True)
-            fitparams.to_csv(FvsSep_path / 'SavedData.txt', sep='\t', index=False)
-
             if plot != Plot.none:                             #Check whether plotting is desired
+                #--- Save figures ---#
+                if save and Plot.force in plot:   #force
+                    fig_force.savefig(force_file, transparent=None, dpi=100, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif force_file.exists():
+                    force_file.unlink()
+                if save and Plot.FoR in plot:     #FoR
+                    fig_FoR.savefig(FoR_file, transparent=None, dpi=100, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif FoR_file.exists():
+                    FoR_file.unlink()
+
                 #--- Display & close figures ---#
                 plt.show(block=False)
                 plt.pause(0.1)
                 plt.close()
+            else:   #Delete previous images if no plots are desired
+                if force_file.exists():   #force
+                    force_file.unlink()
+                if FoR_file.exists():     #FoR
+                    FoR_file.unlink()
+
+            #--- Merge fitparams together and save them to text file ---#
+            fitparams = pd.concat(fitparams_list, ignore_index=True)
+            fitparams.to_csv(FvsSep_path / 'SavedData.txt', sep='\t', index=False)
 
     print(f'Finished with directory {main_path.name}.')
 
 
-# 4 Merge all curves
+# merge all curves
 
-def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, num_markers, auto_pick, multiples, plot=Plot.both):
+def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, num_markers, auto_pick, multiples, plot=Plot.both, save=True):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
 
@@ -474,6 +494,8 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
     plot: Flag
             Determines whether to plot nothing (Plot.none), the force (Plot.force),
             FoR (Plot.FoR) or both (Plot.both).
+    save: boolean
+            If True, the created plots are saved to disk.
 
     Returns
     -------
@@ -520,6 +542,9 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             run_path = txt_path / run
             FvsSep_path = run_path / 'Force_vs_Separation'
             extra_path = run_path / 'extra'
+
+            force_file = extra_path / 'F_vs_Sep_Merging.png'
+            FoR_file   = extra_path / 'FoR_vs_Sep_Merging.png'
 
             #--- Create list of force curves ---#
             SavedData = pd.read_csv(FvsSep_path / 'SavedData.txt', sep='\t', header=0)
@@ -677,10 +702,26 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
                     leg_FoR = ax1_ins_FoR.legend(handles_FoR, legend_labels_FoR, title = 'Curve', markerscale=3, alignment='center')
                     leg_FoR.get_frame().set_linewidth(2*scaling_factor)
 
+                #--- Save figures ---#
+                if save and Plot.force in plot:   #force
+                    fig_force.savefig(force_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif force_file.exists():
+                    force_file.unlink()
+                if save and Plot.FoR in plot:     #FoR
+                    fig_FoR.savefig(FoR_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif FoR_file.exists():
+                    FoR_file.unlink()
+
                 #--- Display & close figures ---#
                 plt.show(block=False)
                 plt.pause(0.1)
                 plt.close()
+
+            else:   #Delete previous images if no plots are desired
+                if force_file.exists():   #force
+                    force_file.unlink()
+                if FoR_file.exists():     #FoR
+                    FoR_file.unlink()
 
             #--- Save mastercurves ---#
             extra_path.mkdir(parents=True, exist_ok=True)   #If necessary: Create 'extra' directory
@@ -692,9 +733,9 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
         print(f'Finished with directory {main_path.name}.')
 
 
-# 5 smoother master curve
+# smooth master curve
 
-def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma, plot=Plot.both):
+def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma, plot=Plot.both, save=True):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
 
@@ -736,6 +777,8 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
     plot: Flag
             Determines whether to plot nothing (Plot.none), the force (Plot.force),
             FoR (Plot.FoR) or both (Plot.both).
+    save: boolean
+            If True, the created plots are saved to disk.
 
     Returns
     -------
@@ -776,11 +819,14 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
         txt_path = main_path / measurement / 'txt'
         
         #--- Loop over approach and retraction ---#
-        for run in TrOrRe:   
+        for run in TrOrRe:
 
             print(f'{measurement} - {run}')
             run_path = txt_path / run
             extra_path = run_path / 'extra'
+
+            force_file = extra_path / 'F_vs_Sep_Smoothing.png'
+            FoR_file   = extra_path / 'FoR_vs_Sep_Smoothing.png'
 
             #--- Load master curves ---#
             separationMaster, forceMaster, forceMaster_FoR = load_mastercurves(extra_path)
@@ -846,12 +892,28 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                     scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
                     zoom(ax2_FoR[1,1], plotranges['Baseline']['BL_Zoom_FoRmin'], plotranges['Baseline']['BL_Zoom_FoRmax'], plotranges['Baseline']['BL_Zoom_FoRsteps'])
 
+                #--- Save figures ---#
+                if save and Plot.force in plot:   #force
+                    fig_force.savefig(force_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif force_file.exists():
+                    force_file.unlink()
+                if save and Plot.FoR in plot:     #FoR
+                    fig_FoR.savefig(FoR_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif FoR_file.exists():
+                    FoR_file.unlink()
+
                 #--- Display & close figures ---#
                 plt.show(block=False)
                 plt.pause(0.1)
                 plt.close()
 
-            #--- Saves smoothed data ---#
+            else:   #Delete previous images if no plots are desired
+                if force_file.exists():   #force
+                    force_file.unlink()
+                if FoR_file.exists():     #FoR
+                    FoR_file.unlink()
+
+            #--- Save smoothed data ---#
             save_mastercurves(separationMaster_smth, forceMaster_smth, forceMaster_smth_FoR, extra_path)
 
     print(f'Finished with directory {main_path.name}.')
