@@ -351,10 +351,9 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
             run_path = txt_path / run
             FvsSep_path = run_path / 'Force_vs_Separation'
             FvsSep_path.mkdir(exist_ok=True)
-            extra_path = run_path / 'extra'
 
-            force_file = extra_path / 'F_vs_Sep_Transformation.png'
-            FoR_file   = extra_path / 'FoR_vs_Sep_Transformation.png'
+            force_file = FvsSep_path / 'F_vs_Sep_Transformation.png'
+            FoR_file   = FvsSep_path / 'FoR_vs_Sep_Transformation.png'
 
             rawfiles = [rawfile for rawfile in run_path.iterdir() if rawfile.is_file() and rawfile.name.endswith ('_RAW.txt')]
             rawfiles.sort()
@@ -643,7 +642,7 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
 
             #--- Save wavelist ---#
             len_wavelist = len(wavelist)
-            extra_path.mkdir(exist_ok=True)
+            extra_path.mkdir(parents=True, exist_ok=True)   #If necessary: Create 'extra' directory
             wavelist.to_csv(extra_path / 'wavelist.txt', sep='\t', index=False)
 
             #--- Merge the force curves and sort them according to first column with zsnsr data ---#   
@@ -733,7 +732,6 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
                     FoR_file.unlink()
 
             #--- Save mastercurves ---#
-            extra_path.mkdir(parents=True, exist_ok=True)   #If necessary: Create 'extra' directory
             save_mastercurves(separationMaster, forceMaster, forceMaster_FoR, extra_path)
 
             #--- Information for user---#
