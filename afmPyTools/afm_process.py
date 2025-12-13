@@ -269,7 +269,8 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
     main_path : pathlib.Path or str
             Path to the root directory containing measurement subfolders.
     fitranges_df: pd.DataFrame
-            DataFrame containing the folders that should be processed and the corresponding fit ranges.
+            DataFrame containing the folders that should be processed and the
+            corresponding fit ranges.
     k: float
             Spring constant in N/m.
     R_eff: float
