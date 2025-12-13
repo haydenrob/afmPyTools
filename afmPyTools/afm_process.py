@@ -341,6 +341,9 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
         #--- Loop over approach and retraction ---#
         for run in TrOrRe:   
 
+            #--- List for fit ranges ---#
+            fitranges_list = []
+
             #--- List for fitparameters ---#
             fitparams_list = []
 
@@ -373,7 +376,9 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                 DeflV = rawfile_df.iloc[:, 1]
 
                 #--- Conversion from DeflV vs zsnsr to force vs separation ---#
-                fitranges_temp, fitparams_single, separation, force, FoR = conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, True, FoR_threshold)
+                fitranges_temp, fitranges_single, fitparams_single, separation, force, FoR = conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, True, FoR_threshold)
+                fitranges_single['filename'] = rawfile.name   #Add filename to dataframe
+                fitranges_list.append(fitranges_single)       #Append dataframe to list
                 fitparams_single['filename'] = rawfile.name   #Add filename to dataframe
                 fitparams_list.append(fitparams_single)       #Append dataframe to list
                 
@@ -424,6 +429,10 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                     force_file.unlink()
                 if FoR_file.exists():     #FoR
                     FoR_file.unlink()
+
+            #--- Merge fitranges together and save them to text file ---#
+            fitranges_save = pd.concat(fitranges_list, ignore_index=True)
+            fitranges_save.to_csv(FvsSep_path / 'fitranges.txt', sep='\t', index=False)
 
             #--- Merge fitparams together and save them to text file ---#
             fitparams = pd.concat(fitparams_list, ignore_index=True)

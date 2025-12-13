@@ -119,6 +119,13 @@ def conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, Apply_FoR_threshold=False
 
     fitranges_temp = fitranges.copy()
 
+    #--- Prepare dataframe to save the fit ranges ---#
+    fitranges_single = pd.DataFrame(np.nan, index=[0], columns=['filename', 'length / points',
+                                                                'CC_lowlim_idx', 'CC_lowlim_force / N', 'CC_lowlim_FoR / N/m',
+                                                                'CC_highlim_idx', 'CC_highlim_force / N', 'CC_highlim_FoR / N/m',
+                                                                'BL_lowlim_idx', 'BL_lowlim_separation / m',
+                                                                'BL_highlim_idx', 'BL_highlim_separation / m'])
+    
     #--- Prepare dataframe to save the fit parameters ---#
     fitparams_single = pd.DataFrame(np.nan, index=[0], columns=['filename',
                                                                 r'sensitivity / \si{\volt\per\metre}', r'sensitivity error / \si{\volt\per\metre}',
@@ -183,6 +190,13 @@ def conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, Apply_FoR_threshold=False
         force.rename('force', inplace =True)
         FoR.rename('FoR', inplace =True)
 
+    #--- Save fit ranges ---#
+    fitranges_single['length / points'] = num_pnts                                                                                                                                             #Number of data points
+    fitranges_single['CC_lowlim_idx'], fitranges_single['CC_lowlim_force / N'], fitranges_single['CC_lowlim_FoR / N/m'] = CC_lowlim_idx, force[CC_lowlim_idx], FoR[CC_lowlim_idx]
+    fitranges_single['CC_highlim_idx'], fitranges_single['CC_highlim_force / N'], fitranges_single['CC_highlim_FoR / N/m']  = CC_highlim_idx, force[CC_highlim_idx-1], FoR[CC_highlim_idx-1]   #Upper index is always excluded
+    fitranges_single['BL_lowlim_idx'], fitranges_single['BL_lowlim_separation / m'] = BL_lowlim_idx, separation[BL_lowlim_idx]
+    fitranges_single['BL_highlim_idx'], fitranges_single['BL_highlim_separation / m'] = BL_highlim_idx, separation[BL_highlim_idx-1]                                                           #Upper index is always excluded
+ 
     #--- Save fit results to dataframe---#
     fitparams_single[r'baseline slope / \si{\volt\per\metre}'], fitparams_single[r'baseline slope error / \si{\volt\per\metre}'] = slope_BL, slope_err_BL
     fitparams_single[r'baseline offset / \si{\volt}'], fitparams_single[r'baseline offset error / \si{\volt}'] = intercept_BL, intercept_err_BL
@@ -191,7 +205,7 @@ def conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, Apply_FoR_threshold=False
     fitparams_single[r'constant compliance offset / \si{\volt}'], fitparams_single[r'constant compliance offset error / \si{\volt}'] = intercept_CC, intercept_err_CC
     fitparams_single[r'constant compliance residual standard deviation / \si{\volt}'] = sigma_CC
     
-    return fitranges_temp, fitparams_single, separation, force, FoR
+    return fitranges_temp, fitranges_single, fitparams_single, separation, force, FoR
 
 
 def cal_rows(ncols, num_of_plots):
