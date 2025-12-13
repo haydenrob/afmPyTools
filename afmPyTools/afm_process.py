@@ -233,7 +233,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
     print(f'Finished with directory {main_path.name}.')
 
 
-    # transform into force curve
+# transform into force curve
 
 def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset, plot=Plot.both, save=True):
     """
@@ -414,7 +414,7 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
     print(f'Finished with directory {main_path.name}.')
 
 
-# 4 Merge all curves
+# merge all curves
 
 def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, num_markers, auto_pick, multiples, plot=Plot.both, save=True):
     """
@@ -715,7 +715,7 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
         print(f'Finished with directory {main_path.name}.')
 
 
-# 5 smoother master curve
+# smooth master curve
 
 def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma, plot=Plot.both, save=True):
     """
