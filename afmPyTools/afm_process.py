@@ -350,6 +350,9 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
             FvsSep_path.mkdir(exist_ok=True)
             extra_path = run_path / 'extra'
 
+            force_file = extra_path / 'F_vs_Sep_Transformation.png'
+            FoR_file   = extra_path / 'FoR_vs_Sep_Transformation.png'
+
             rawfiles = [rawfile for rawfile in run_path.iterdir() if rawfile.is_file() and rawfile.name.endswith ('_RAW.txt')]
             rawfiles.sort()
             num_rawfiles = len(rawfiles)
@@ -401,15 +404,30 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                 counter = title.split('_')[-2]
                 save_fvssep(counter, separation, force, FoR, FvsSep_path)
 
-            #--- Merge fitparams together and save them to text file ---#
-            fitparams = pd.concat(fitparams_list, ignore_index=True)
-            fitparams.to_csv(FvsSep_path / 'SavedData.txt', sep='\t', index=False)
-
             if plot != Plot.none:                             #Check whether plotting is desired
+                #--- Save figures ---#
+                if save and Plot.force in plot:   #force
+                    fig_force.savefig(force_file, transparent=None, dpi=100, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif force_file.exists():
+                    force_file.unlink()
+                if save and Plot.FoR in plot:     #FoR
+                    fig_FoR.savefig(FoR_file, transparent=None, dpi=100, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                elif FoR_file.exists():
+                    FoR_file.unlink()
+
                 #--- Display & close figures ---#
                 plt.show(block=False)
                 plt.pause(0.1)
                 plt.close()
+            else:   #Delete previous images if no plots are desired
+                if force_file.exists():   #force
+                    force_file.unlink()
+                if FoR_file.exists():     #FoR
+                    FoR_file.unlink()
+
+            #--- Merge fitparams together and save them to text file ---#
+            fitparams = pd.concat(fitparams_list, ignore_index=True)
+            fitparams.to_csv(FvsSep_path / 'SavedData.txt', sep='\t', index=False)
 
     print(f'Finished with directory {main_path.name}.')
 
