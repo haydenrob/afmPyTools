@@ -900,10 +900,14 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                     scale_axes(ax1_force, ax1_ins_force, plotranges_temp, scale_inset, 'force')
                     scale_axes(ax2_force, ax2_ins_force, plotranges_temp, scale_inset, 'force')
                     zoom(ax2_force[1,1], plotranges['Baseline']['BL_Zoom_Fmin'], plotranges['Baseline']['BL_Zoom_Fmax'], plotranges['Baseline']['BL_Zoom_Fsteps'])
+                    ax1_force[0,0].axhspan(fitranges_median['CC_lowlim_force / N'], fitranges_median['CC_highlim_force / N'], color='yellow', alpha=0.25, zorder=0)
+                    ax1_force[1,1].axvspan(fitranges_median['BL_lowlim_separation / m'], fitranges_median['BL_highlim_separation / m'], color='yellow', alpha=0.25, zorder=0)
                 if Plot.FoR in plot:     #FoR
                     scale_axes(ax1_FoR, ax1_ins_FoR, plotranges_temp, scale_inset, 'FoR')
                     scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
                     zoom(ax2_FoR[1,1], plotranges['Baseline']['BL_Zoom_FoRmin'], plotranges['Baseline']['BL_Zoom_FoRmax'], plotranges['Baseline']['BL_Zoom_FoRsteps'])
+                    ax1_FoR[0,0].axhspan(fitranges_median['CC_lowlim_FoR / N/m'], fitranges_median['CC_highlim_FoR / N/m'], color='yellow', alpha=0.25, zorder=0)
+                    ax1_FoR[1,1].axvspan(fitranges_median['BL_lowlim_separation / m'], fitranges_median['BL_highlim_separation / m'], color='yellow', alpha=0.25, zorder=0)
 
                 #--- Save figures ---#
                 if save and Plot.force in plot:   #force
