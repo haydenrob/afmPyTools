@@ -744,11 +744,11 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
 
                 #--- Save figures ---#
                 if save and Plot.force in plot:   #force
-                    fig_force.savefig(force_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                    fig_force.savefig(force_file, transparent=None, dpi=150, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
                 elif force_file.exists():
                     force_file.unlink()
                 if save and Plot.FoR in plot:     #FoR
-                    fig_FoR.savefig(FoR_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                    fig_FoR.savefig(FoR_file, transparent=None, dpi=150, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
                 elif FoR_file.exists():
                     FoR_file.unlink()
 
