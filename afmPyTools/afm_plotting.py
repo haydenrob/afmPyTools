@@ -10,7 +10,7 @@ from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 from afmPyTools.afm_additional import *
 
 
-class Plot(Flag):
+class Which(Flag):
     """
     Enables choosing the type of plot    
     """
@@ -18,6 +18,26 @@ class Plot(Flag):
     force = auto()
     FoR   = auto()
     both  = force | FoR
+
+
+class Display(Flag):
+    """
+    Enables choosing the type of plot    
+    """
+    none = 0
+    lin  = auto()
+    log  = auto()
+    both = lin | log
+
+
+class Save(Flag):
+    """
+    Enables saving the plots    
+    """
+    none = 0
+    lin  = auto()
+    log  = auto()
+    both = lin | log
 
 
 def highlight_fitranges(ax, fitranges_save, mode='force'):
