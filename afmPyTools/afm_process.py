@@ -890,27 +890,36 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                 
                 #--- Create plot area for grid ---#
                 if Plot.force in plot:   #Force
-                    fig_force = plot_grid(singleplot_width, 1, 2)
+                    fig_force = plot_grid(singleplot_width, 1, 3)
                 if Plot.FoR in plot:     #FoR
-                    fig_FoR = plot_grid(singleplot_width, 1, 2)
+                    fig_FoR = plot_grid(singleplot_width, 1, 3)
             
                 #--- Create left cell ---#
-                cell_rect = cal_cell(0, 1, 2)
+                cell_rect = cal_cell(0, 1, 3)
                 if Plot.force in plot:   #Force
-                    ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-                    fig_force.text(0.25, 0.975, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, 'lin', 'force')
+                    fig_force.text(0.167, 0.975, 'Overview - Lin', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
                 if Plot.FoR in plot:     #FoR
-                    ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-                    fig_FoR.text(0.25, 0.975, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, 'lin', 'FoR')
+                    fig_FoR.text(0.167, 0.975, 'Overview - Lin', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+
+                #--- Create middle cell ---#
+                cell_rect = cal_cell(1, 1, 3)
+                if Plot.force in plot:   #Force
+                    ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, 'log', 'force')
+                    fig_force.text(0.5, 0.975, 'Overview - Log', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                if Plot.FoR in plot:     #FoR
+                    ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, 'log', 'FoR')
+                    fig_FoR.text(0.5, 0.975, 'Overview - Log', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
 
                 #--- Create right cell ---#
-                cell_rect = cal_cell(1, 1, 2)
+                cell_rect = cal_cell(2, 1, 3)
                 if Plot.force in plot:   #Force
-                    ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-                    fig_force.text(0.75, 0.975, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    ax3_force, ax3_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, 'lin', 'force')
+                    fig_force.text(0.833, 0.975, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
                 if Plot.FoR in plot:     #FoR
-                    ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-                    fig_FoR.text(0.75, 0.975, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    ax3_FoR, ax3_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, 'lin', 'FoR')
+                    fig_FoR.text(0.833, 0.975, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
             
                 #--- Thinning for plotting ---#
                 separationMaster_thin, forceMaster_thin, forceMaster_thin_FoR = separationMaster[::nth], forceMaster[::nth], forceMaster_FoR[::nth]
@@ -920,31 +929,37 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                 if Plot.force in plot:   #Force
                     plot_smoothed(ax1_force, ax1_ins_force, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin, forceMaster_smth_thin, scaling_factor)
                     plot_smoothed(ax2_force, ax2_ins_force, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin, forceMaster_smth_thin, scaling_factor)
+                    plot_smoothed(ax3_force, ax3_ins_force, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin, forceMaster_smth_thin, scaling_factor)
                 if Plot.FoR in plot:     #FoR
                     plot_smoothed(ax1_FoR, ax1_ins_FoR, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin_FoR, forceMaster_smth_thin_FoR, scaling_factor)
                     plot_smoothed(ax2_FoR, ax2_ins_FoR, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin_FoR, forceMaster_smth_thin_FoR, scaling_factor)
+                    plot_smoothed(ax3_FoR, ax3_ins_FoR, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin_FoR, forceMaster_smth_thin_FoR, scaling_factor)
             
                 #--- Rescale axes ---#
                 plotranges_temp = copy.deepcopy(plotranges)
                 plotranges_temp = dynamic_plotranges(separationMaster, forceMaster, forceMaster_FoR, plotranges)
                 if Plot.force in plot:   #Force
-                    scale_axes(ax1_force, ax1_ins_force, plotranges_temp, scale_inset, 'force')
-                    scale_axes(ax2_force, ax2_ins_force, plotranges_temp, scale_inset, 'force')
-                    zoom(ax2_force[1,1], plotranges['Baseline']['BL_Zoom_Fmin'], plotranges['Baseline']['BL_Zoom_Fmax'], plotranges['Baseline']['BL_Zoom_Fsteps'])
+                    scale_axes(ax1_force, ax1_ins_force, plotranges_temp, 'lin', 'force')
+                    scale_axes(ax2_force, ax2_ins_force, plotranges_temp, 'log', 'force')
+                    scale_axes(ax3_force, ax3_ins_force, plotranges_temp, 'lin', 'force')
+                    zoom(ax3_force[1,1], plotranges['Baseline']['BL_Zoom_Fmin'], plotranges['Baseline']['BL_Zoom_Fmax'], plotranges['Baseline']['BL_Zoom_Fsteps'])
                     highlight_fitranges(ax1_force, fitranges_save, mode='force')
+                    highlight_fitranges(ax2_force, fitranges_save, mode='force')
                 if Plot.FoR in plot:     #FoR
-                    scale_axes(ax1_FoR, ax1_ins_FoR, plotranges_temp, scale_inset, 'FoR')
-                    scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
-                    zoom(ax2_FoR[1,1], plotranges['Baseline']['BL_Zoom_FoRmin'], plotranges['Baseline']['BL_Zoom_FoRmax'], plotranges['Baseline']['BL_Zoom_FoRsteps'])
+                    scale_axes(ax1_FoR, ax1_ins_FoR, plotranges_temp, 'lin', 'FoR')
+                    scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, 'log', 'FoR')
+                    scale_axes(ax3_FoR, ax3_ins_FoR, plotranges_temp, 'lin', 'FoR')
+                    zoom(ax3_FoR[1,1], plotranges['Baseline']['BL_Zoom_FoRmin'], plotranges['Baseline']['BL_Zoom_FoRmax'], plotranges['Baseline']['BL_Zoom_FoRsteps'])
                     highlight_fitranges(ax1_FoR, fitranges_save, mode='FoR')
+                    highlight_fitranges(ax2_FoR, fitranges_save, mode='FoR')
                     
                 #--- Save figures ---#
                 if save and Plot.force in plot:   #force
-                    fig_force.savefig(force_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                    fig_force.savefig(force_file, transparent=None, dpi=150, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
                 elif force_file.exists():
                     force_file.unlink()
                 if save and Plot.FoR in plot:     #FoR
-                    fig_FoR.savefig(FoR_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
+                    fig_FoR.savefig(FoR_file, transparent=None, dpi=150, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
                 elif FoR_file.exists():
                     FoR_file.unlink()
 
