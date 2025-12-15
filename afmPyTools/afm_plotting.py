@@ -189,6 +189,7 @@ def scale_axes(ax, ax_ins, plotranges, scale_inset, mode='force'):
     plotranges_temp = replace_nones(plotranges_temp, 1)   #Necessary in case the automatic fit ranges haven't been set yet, so 'plotranges' still contains 'Nones' 
 
     #--- Plot ranges ---#
+    #Units
     Units = plotranges_temp['Units']
     sepunit = Units['sepunit']
     Funit, Funit_baseline = Units['Funit'], Units['Funit_baseline']
@@ -206,12 +207,12 @@ def scale_axes(ax, ax_ins, plotranges, scale_inset, mode='force'):
     
     #Inset
     Inset = plotranges_temp['Inset']
-    Inset_sepsteps = Inset['Inset_sepsteps']
-    Inset_sepmin, Inset_sepmax, Inset_Fmin, Inset_Fmax, Inset_FoRmin, Inset_FoRmax = Inset['Inset_sepmin'], Inset['Inset_sepmax'], Inset['Inset_Fmin'], Inset['Inset_Fmax'], Inset['Inset_FoRmin'], Inset['Inset_FoRmax']
+    Inset_sepsteps, Inset_sepmin, Inset_sepmax = Inset['Inset_sepsteps'], Inset['Inset_sepmin'], Inset['Inset_sepmax']
     if scale_inset == 'lin':
         Inset_Fsteps, Inset_FoRsteps =  Inset['Inset_Fsteps'], Inset['Inset_FoRsteps']
+        Inset_Fmin, Inset_Fmax, Inset_FoRmin, Inset_FoRmax = Inset['Inset_Fmin_lin'], Inset['Inset_Fmax_lin'], Inset['Inset_FoRmin_lin'], Inset['Inset_FoRmax_lin']
     elif scale_inset == 'log':
-        pass
+        Inset_Fmin, Inset_Fmax, Inset_FoRmin, Inset_FoRmax = Inset['Inset_Fmin_log'], Inset['Inset_Fmax_log'], Inset['Inset_FoRmin_log'], Inset['Inset_FoRmax_log']
     else:
         print('Attention! The scale of the inset is ill-defined.')
         return
