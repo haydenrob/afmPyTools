@@ -138,13 +138,13 @@ def conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, Apply_FoR_threshold=False
     #--- Baseline fit and subtraction ---#
     slope_BL, intercept_BL, slope_err_BL, intercept_err_BL, sigma_BL = linear_fit(zsnsr, DeflV, BL_lowlim_idx, BL_highlim_idx)
     if slope_BL is None or intercept_BL is None:   #In case the fit didn't work
-        return fitranges_temp, fitparams_single, None, None, None
+        return fitranges_temp, fitranges_single, fitparams_single, None, None, None
     DeflV_corr = line_subtract(zsnsr, DeflV, slope_BL, intercept_BL)
     
     #--- Sensitivity fit ---#
     slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = linear_fit(zsnsr, DeflV_corr, CC_lowlim_idx, CC_highlim_idx)
     if slope_CC is None or intercept_CC is None:   #In case the fit didn't work
-        return fitranges_temp, fitparams_single, None, None, None
+        return fitranges_temp, fitranges_single, fitparams_single, None, None, None
     sensitivity = slope_CC             #Sensitivity, negative because our curves start from contact
     contact = -intercept_CC/slope_CC   #Contact point
     
@@ -174,7 +174,7 @@ def conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, Apply_FoR_threshold=False
         #--- Sensitivity fit ---#
         slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = linear_fit(zsnsr, DeflV_corr, CC_lowlim_idx, CC_highlim_idx)
         if slope_CC is None or intercept_CC is None:   #In case the fit didn't work
-            return fitranges_temp, fitparams_single, None, None, None
+            return fitranges_temp, fitranges_single, fitparams_single, None, None, None
         fitranges_temp.iloc[idx,1] = CC_highlim_idx/num_pnts
         sensitivity = slope_CC             #Sensitivity, negative because our curves start from contact
         contact = -intercept_CC/slope_CC   #Contact point
