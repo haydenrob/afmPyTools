@@ -38,7 +38,7 @@ def highlight_fitranges(ax, fitranges_save, mode='force'):
     if mode == 'force':
         ax[0,0].axhspan(fitranges_median['CC_lowlim_force / N'], fitranges_median['CC_highlim_force / N'], color='yellow', alpha=0.25, zorder=0)
         ax[1,1].axvspan(fitranges_median['BL_lowlim_separation / m'], fitranges_median['BL_highlim_separation / m'], color='yellow', alpha=0.25, zorder=0)
-    if mode == 'FoR':
+    elif mode == 'FoR':
         ax[0,0].axhspan(fitranges_median['CC_lowlim_FoR / N/m'], fitranges_median['CC_highlim_FoR / N/m'], color='yellow', alpha=0.25, zorder=0)
         ax[1,1].axvspan(fitranges_median['BL_lowlim_separation / m'], fitranges_median['BL_highlim_separation / m'], color='yellow', alpha=0.25, zorder=0)
     else:
