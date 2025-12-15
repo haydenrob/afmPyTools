@@ -573,19 +573,19 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
                 cell_rect = cal_cell(0, 1, 2)
                 if Which.force in which:   #Force
                     ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-                    fig_force.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    fig_force.text(0.25, 0.975, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
                 if Which.FoR in which:     #FoR
                     ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-                    fig_FoR.text(0.25, 1, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)        
+                    fig_FoR.text(0.25, 0.975, 'Single curves', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)        
 
                 #--- Create right cell ---#
                 cell_rect = cal_cell(1, 1, 2)
                 if Which.force in which:   #Force
                     ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-                    fig_force.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    fig_force.text(0.75, 0.975, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
                 if Which.FoR in which:     #FoR
                     ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-                    fig_FoR.text(0.75, 1, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    fig_FoR.text(0.75, 0.975, 'Merged data', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
             
             #--- Create empty list for dataframes ---#
             df_list = []
@@ -867,19 +867,19 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                 cell_rect = cal_cell(0, 1, 2)
                 if Which.force in which:   #Force
                     ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-                    fig_force.text(0.25, 1, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    fig_force.text(0.25, 0.975, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
                 if Which.FoR in which:     #FoR
                     ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-                    fig_FoR.text(0.25, 1, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    fig_FoR.text(0.25, 0.975, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
 
                 #--- Create right cell ---#
                 cell_rect = cal_cell(1, 1, 2)
                 if Which.force in which:   #Force
                     ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
-                    fig_force.text(0.75, 1, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    fig_force.text(0.75, 0.975, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
                 if Which.FoR in which:     #FoR
                     ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
-                    fig_FoR.text(0.75, 1, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
+                    fig_FoR.text(0.75, 0.975, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
             
                 #--- Thinning for plotting ---#
                 separationMaster_thin, forceMaster_thin, forceMaster_thin_FoR = separationMaster[::nth], forceMaster[::nth], forceMaster_FoR[::nth]
