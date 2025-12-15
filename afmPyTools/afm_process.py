@@ -1,7 +1,6 @@
 import pandas as pd
 import igor
 import igor.binarywave
-from IPython.display import display
 from scipy.signal import find_peaks
 from scipy.ndimage import gaussian_filter1d, zoom
 import pathlib as pl
@@ -744,7 +743,7 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
 
 # smooth master curve
 
-def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma, which=Which.both, save=True):
+def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma, plot=Plot.both, save=True):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
 
@@ -852,33 +851,33 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
             separationMaster_smth = zsnsr_smth.rename('separationMaster_smth')
             separationMaster_smth += forceMaster_smth/k
             
-            if which != Which.none:                             #Check whether plotting is desired
+            if plot != Plot.none:                             #Check whether plotting is desired
 
                 #--- Load fit ranges again ---#
                 FvsSep_path = run_path / 'Force_vs_Separation'
                 fitranges_save = pd.read_csv(FvsSep_path / 'fitranges.txt', sep='\t', header=0)
                 
                 #--- Create plot area for grid ---#
-                if Which.force in which:   #Force
+                if Plot.force in plot:   #Force
                     fig_force = plot_grid(singleplot_width, 1, 2)
-                if Which.FoR in which:     #FoR
+                if Plot.FoR in plot:     #FoR
                     fig_FoR = plot_grid(singleplot_width, 1, 2)
             
                 #--- Create left cell ---#
                 cell_rect = cal_cell(0, 1, 2)
-                if Which.force in which:   #Force
+                if Plot.force in plot:   #Force
                     ax1_force, ax1_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
                     fig_force.text(0.25, 0.975, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
-                if Which.FoR in which:     #FoR
+                if Plot.FoR in plot:     #FoR
                     ax1_FoR, ax1_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
                     fig_FoR.text(0.25, 0.975, 'Overview', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
 
                 #--- Create right cell ---#
                 cell_rect = cal_cell(1, 1, 2)
-                if Which.force in which:   #Force
+                if Plot.force in plot:   #Force
                     ax2_force, ax2_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges, scale_inset, 'force')
                     fig_force.text(0.75, 0.975, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
-                if Which.FoR in which:     #FoR
+                if Plot.FoR in plot:     #FoR
                     ax2_FoR, ax2_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges, scale_inset, 'FoR')
                     fig_FoR.text(0.75, 0.975, 'Zoom', ha='center', va='top', fontweight = 'bold', fontsize=36*scaling_factor)
             
@@ -887,41 +886,38 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                 separationMaster_smth_thin, forceMaster_smth_thin, forceMaster_smth_thin_FoR = separationMaster_smth[::nth], forceMaster_smth[::nth], forceMaster_smth_FoR[::nth]
             
                 #--- Plot in cells ---#
-                if Which.force in which:   #Force
+                if Plot.force in plot:   #Force
                     plot_smoothed(ax1_force, ax1_ins_force, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin, forceMaster_smth_thin, scaling_factor)
                     plot_smoothed(ax2_force, ax2_ins_force, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin, forceMaster_smth_thin, scaling_factor)
-                if Which.FoR in which:     #FoR
+                if Plot.FoR in plot:     #FoR
                     plot_smoothed(ax1_FoR, ax1_ins_FoR, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin_FoR, forceMaster_smth_thin_FoR, scaling_factor)
                     plot_smoothed(ax2_FoR, ax2_ins_FoR, separationMaster_thin, separationMaster_smth_thin, forceMaster_thin_FoR, forceMaster_smth_thin_FoR, scaling_factor)
             
                 #--- Rescale axes ---#
                 plotranges_temp = copy.deepcopy(plotranges)
                 plotranges_temp = dynamic_plotranges(separationMaster, forceMaster, forceMaster_FoR, plotranges)
-                if Which.force in which:   #Force
+                if Plot.force in plot:   #Force
                     scale_axes(ax1_force, ax1_ins_force, plotranges_temp, scale_inset, 'force')
                     scale_axes(ax2_force, ax2_ins_force, plotranges_temp, scale_inset, 'force')
                     zoom(ax2_force[1,1], plotranges['Baseline']['BL_Zoom_Fmin'], plotranges['Baseline']['BL_Zoom_Fmax'], plotranges['Baseline']['BL_Zoom_Fsteps'])
                     highlight_fitranges(ax1_force, fitranges_save, mode='force')
-                if Which.FoR in which:     #FoR
+                if Plot.FoR in plot:     #FoR
                     scale_axes(ax1_FoR, ax1_ins_FoR, plotranges_temp, scale_inset, 'FoR')
                     scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
                     zoom(ax2_FoR[1,1], plotranges['Baseline']['BL_Zoom_FoRmin'], plotranges['Baseline']['BL_Zoom_FoRmax'], plotranges['Baseline']['BL_Zoom_FoRsteps'])
                     highlight_fitranges(ax1_FoR, fitranges_save, mode='FoR')
                     
                 #--- Save figures ---#
-                if save and Which.force in which:   #force
+                if save and Plot.force in plot:   #force
                     fig_force.savefig(force_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
                 elif force_file.exists():
                     force_file.unlink()
-                if save and Which.FoR in which:     #FoR
+                if save and Plot.FoR in plot:     #FoR
                     fig_FoR.savefig(FoR_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
                 elif FoR_file.exists():
                     FoR_file.unlink()
 
                 #--- Display & close figures ---#
-                #if Which.FoR in which:   #FoR
-                #    display(fig_FoR)
-                #    plt.close(fig_FoR)
                 plt.show(block=False)
                 plt.pause(0.1)
                 plt.close()

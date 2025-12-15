@@ -20,33 +20,21 @@ class Which(Flag):
     both  = force | FoR
 
 
-class Display(Flag):
+class Plot(Flag):
     """
     Enables choosing the type of plot    
     """
-    none = 0
-    lin  = auto()
-    log  = auto()
-    both = lin | log
-
-
-class Save(Flag):
-    """
-    Enables saving the plots    
-    """
-    none = 0
-    lin  = auto()
-    log  = auto()
-    both = lin | log
+    none  = 0
+    force = auto()
+    FoR   = auto()
+    both  = force | FoR
 
 
 def highlight_fitranges(ax, fitranges_save, mode='force'):
     """
     Calculates median of the fit ranges and highlights them in the plots    
     """
-
     fitranges_median = fitranges_save.median(numeric_only=True)
-
     if mode == 'force':
         ax[0,0].axhspan(fitranges_median['CC_lowlim_force / N'], fitranges_median['CC_highlim_force / N'], color='yellow', alpha=0.25, zorder=0)
         ax[1,1].axvspan(fitranges_median['BL_lowlim_separation / m'], fitranges_median['BL_highlim_separation / m'], color='yellow', alpha=0.25, zorder=0)
