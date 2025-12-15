@@ -855,8 +855,7 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                 #--- Load fit ranges again ---#
                 FvsSep_path = run_path / 'Force_vs_Separation'
                 fitranges_save = pd.read_csv(FvsSep_path / 'fitranges.txt', sep='\t', header=0)
-                fitranges_median = fitranges_save.median(numeric_only=True)
-
+                
                 #--- Create plot area for grid ---#
                 if Plot.force in plot:   #Force
                     fig_force = plot_grid(singleplot_width, 1, 2)
@@ -900,15 +899,13 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                     scale_axes(ax1_force, ax1_ins_force, plotranges_temp, scale_inset, 'force')
                     scale_axes(ax2_force, ax2_ins_force, plotranges_temp, scale_inset, 'force')
                     zoom(ax2_force[1,1], plotranges['Baseline']['BL_Zoom_Fmin'], plotranges['Baseline']['BL_Zoom_Fmax'], plotranges['Baseline']['BL_Zoom_Fsteps'])
-                    ax1_force[0,0].axhspan(fitranges_median['CC_lowlim_force / N'], fitranges_median['CC_highlim_force / N'], color='yellow', alpha=0.25, zorder=0)
-                    ax1_force[1,1].axvspan(fitranges_median['BL_lowlim_separation / m'], fitranges_median['BL_highlim_separation / m'], color='yellow', alpha=0.25, zorder=0)
+                    highlight_fitranges(ax1_force, fitranges_save, mode='force')
                 if Plot.FoR in plot:     #FoR
                     scale_axes(ax1_FoR, ax1_ins_FoR, plotranges_temp, scale_inset, 'FoR')
                     scale_axes(ax2_FoR, ax2_ins_FoR, plotranges_temp, scale_inset, 'FoR')
                     zoom(ax2_FoR[1,1], plotranges['Baseline']['BL_Zoom_FoRmin'], plotranges['Baseline']['BL_Zoom_FoRmax'], plotranges['Baseline']['BL_Zoom_FoRsteps'])
-                    ax1_FoR[0,0].axhspan(fitranges_median['CC_lowlim_FoR / N/m'], fitranges_median['CC_highlim_FoR / N/m'], color='yellow', alpha=0.25, zorder=0)
-                    ax1_FoR[1,1].axvspan(fitranges_median['BL_lowlim_separation / m'], fitranges_median['BL_highlim_separation / m'], color='yellow', alpha=0.25, zorder=0)
-
+                    highlight_fitranges(ax1_FoR, fitranges_save, mode='FoR')
+                    
                 #--- Save figures ---#
                 if save and Plot.force in plot:   #force
                     fig_force.savefig(force_file, transparent=None, dpi=300, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')

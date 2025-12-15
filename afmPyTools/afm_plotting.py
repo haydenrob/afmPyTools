@@ -20,6 +20,24 @@ class Plot(Flag):
     both   = force | FoR
 
 
+def highlight_fitranges(ax, fitranges_save, mode='force'):
+    """
+    Calculates median of the fit ranges and highlights them in the plots    
+    """
+
+    fitranges_median = fitranges_save.median(numeric_only=True)
+
+    if mode == 'force':
+        ax[0,0].axhspan(fitranges_median['CC_lowlim_force / N'], fitranges_median['CC_highlim_force / N'], color='yellow', alpha=0.25, zorder=0)
+        ax[1,1].axvspan(fitranges_median['BL_lowlim_separation / m'], fitranges_median['BL_highlim_separation / m'], color='yellow', alpha=0.25, zorder=0)
+    if mode == 'FoR':
+        ax[0,0].axhspan(fitranges_median['CC_lowlim_FoR / N/m'], fitranges_median['CC_highlim_FoR / N/m'], color='yellow', alpha=0.25, zorder=0)
+        ax[1,1].axvspan(fitranges_median['BL_lowlim_separation / m'], fitranges_median['BL_highlim_separation / m'], color='yellow', alpha=0.25, zorder=0)
+    else:
+        print('Attention! The mode (force or FoR) is ill-defined.')
+        return
+
+
 def replace_nones(obj, replacement, parent_key=None):
     """
     Scans object for 'Nones' and replaces them by 'replacement'    
