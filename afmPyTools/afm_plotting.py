@@ -14,10 +14,10 @@ class Plot(Flag):
     """
     Enables choosing the type of plot    
     """
-    none   = 0
-    force  = auto()
-    FoR = auto()
-    both   = force | FoR
+    none  = 0
+    force = auto()
+    FoR   = auto()
+    both  = force | FoR
 
 
 def highlight_fitranges(ax, fitranges_save, mode='force'):
