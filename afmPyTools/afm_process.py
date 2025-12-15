@@ -443,7 +443,7 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
 
 # merge all curves
 
-def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, num_markers, auto_pick, multiples, plot=Plot.both, save=True):
+def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, nth, num_markers, auto_pick, multiples, plot=Plot.both, save=True):
     """
     Merge a set of transformed force-vs-separation curves into a single master curve.
 
@@ -485,8 +485,6 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
             Width used by plotting helpers to calculate scaling/layout.
     plotranges : dict
             Dictionary of axis and inset ranges used by plotting utilities.
-    scale_inset : float
-            Scaling factor used for insets in the plotting helpers.
     nth : int
             Downsampling step used for plotting (e.g. `series[::nth]`). Must be a
             positive integer. This does not affect saved merged data.
@@ -774,7 +772,7 @@ def merge_curves(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotrange
 
 # smooth master curve
 
-def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, scale_inset, nth, sigma, plot=Plot.both, save=True):
+def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plotranges, nth, sigma, plot=Plot.both, save=True):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
 
@@ -803,8 +801,6 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
     plotranges : dict
             Dictionary of axis ranges used by plotting utilities. The function
             uses this to scale the overview and zoom plots.
-    scale_inset : float
-            Scaling factor used for insets in the plotting helpers.
     nth : int
             Downsampling step used for plotting (e.g. `series[::nth]`). Must be a
             positive integer. This does not affect the saved smoothed data.
