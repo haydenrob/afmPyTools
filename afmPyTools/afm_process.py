@@ -1,6 +1,7 @@
 import pandas as pd
 import igor
 import igor.binarywave
+from IPython.display import display
 from scipy.signal import find_peaks
 from scipy.ndimage import gaussian_filter1d, zoom
 import pathlib as pl
@@ -918,6 +919,9 @@ def smooth_mastercurve(main_path, fitranges_df, TrOrRe, k, singleplot_width, plo
                     FoR_file.unlink()
 
                 #--- Display & close figures ---#
+                #if Which.FoR in which:   #FoR
+                #    display(fig_FoR)
+                #    plt.close(fig_FoR)
                 plt.show(block=False)
                 plt.pause(0.1)
                 plt.close()
