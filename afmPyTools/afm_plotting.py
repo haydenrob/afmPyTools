@@ -10,16 +10,6 @@ from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 from afmPyTools.afm_additional import *
 
 
-class Which(Flag):
-    """
-    Enables choosing the type of plot    
-    """
-    none  = 0
-    force = auto()
-    FoR   = auto()
-    both  = force | FoR
-
-
 class Plot(Flag):
     """
     Enables choosing the type of plot    

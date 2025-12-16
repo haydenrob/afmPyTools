@@ -235,7 +235,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
 
 # transform into force curve
 
-def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset, which=Which.both, save=True):
+def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, singleplot_width, ncols, nth, TrOrRe, scale_inset, plot=Plot.both, save=True):
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
 
@@ -361,9 +361,9 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
 
             #--- Create plot area for grid ---#
             nrows = cal_rows(ncols, num_rawfiles)
-            if Which.force in which:   #Force
+            if Plot.force in plot:   #Force
                 fig_force = plot_grid(singleplot_width, nrows, ncols)
-            if Which.FoR in which:     #FoR
+            if Plot.FoR in plot:     #FoR
                 fig_FoR = plot_grid(singleplot_width, nrows, ncols)
             
             #--- Loop over all force curves ---#
@@ -385,7 +385,7 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                     print(f"Skipping {title} due to invalid fit range.")
                     continue
                 
-                if which != Which.none:                         #Check whether plotting is desired
+                if plot != Plot.none:                         #Check whether plotting is desired
                     #--- Calculate dynamic plotranges ---#
                     plotranges_temp = copy.deepcopy(plotranges)
                     plotranges_temp = dynamic_plotranges(separation, force, FoR, plotranges)
@@ -397,10 +397,10 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                     separation_thin, force_thin, FoR_thin = separation[::nth], force[::nth], FoR[::nth]
                 
                     #--- Plot in cell ---#
-                    if Which.force in which:   #Force
+                    if Plot.force in plot:   #Force
                         ax_force, ax_ins_force = plot_cell(fig_force, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'force', title)   
                         plot_data_in_cell(ax_force, ax_ins_force, separation_thin, force_thin, idx, fitranges_temp, scaling_factor)
-                    if Which.FoR in which:     #FoR
+                    if Plot.FoR in plot:     #FoR
                         ax_FoR, ax_ins_FoR = plot_cell(fig_FoR, cell_rect, scaling_factor, plotranges_temp, scale_inset, 'FoR', title)
                         plot_data_in_cell(ax_FoR, ax_ins_FoR, separation_thin, FoR_thin, idx, fitranges_temp,scaling_factor)
 
@@ -408,13 +408,13 @@ def transform(main_path, fitranges_df, k, R_eff, FoR_threshold, plotranges, sing
                 counter = title.split('_')[-2]
                 save_fvssep(counter, separation, force, FoR, FvsSep_path)
 
-            if which != Which.none:                             #Check whether plotting is desired
+            if plot != Plot.none:                             #Check whether plotting is desired
                 #--- Save figures ---#
-                if save and Which.force in which:   #force
+                if save and Plot.force in plot:   #force
                     fig_force.savefig(force_file, transparent=None, dpi=100, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
                 elif force_file.exists():
                     force_file.unlink()
-                if save and Which.FoR in which:     #FoR
+                if save and Plot.FoR in plot:     #FoR
                     fig_FoR.savefig(FoR_file, transparent=None, dpi=100, bbox_inches='tight', pad_inches=0.1, facecolor='auto', edgecolor='auto')
                 elif FoR_file.exists():
                     FoR_file.unlink()
