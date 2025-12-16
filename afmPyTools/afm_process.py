@@ -1,6 +1,7 @@
 import pandas as pd
 import igor
 import igor.binarywave
+from pprint import pprint
 from scipy.signal import find_peaks
 from scipy.ndimage import gaussian_filter1d, zoom
 import pathlib as pl
@@ -12,7 +13,9 @@ from afmPyTools.afm_import import *
 # split approach and retract data
 
 
-def split_approach_retract(main_path, fitranges_df, plot_width=10):
+def split_approach_retract(
+    main_path, fitranges_df, plot_width=5, feedback=Feedback.none
+):
     """
     Split raw .ibw approach/retract traces and save them as text files.
 
@@ -50,6 +53,10 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
     plot_width : float, optional
             Width (in inches) used by plotting helpers when producing optional
             inspection figures. Defaults to 10.
+    feedback : Flag
+            Determines whether to check for open-loop (Feedback.open),
+            closed-loop (Feedback.closed) feedback or not (Feedback.none) when
+            processing the files.
 
     Returns
     -------
@@ -89,11 +96,11 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
 
         try:
 
-            # --- Helpers to check if data was captured with closed feedback loop ---#
+            print(f"Now starting with {measurement}.", flush=True)
+
+            # --- If desired: Check type of feedback loop later ---#
             feedback_list = []
             feedback_flag = False
-
-            print(f"Now starting with {measurement}.", flush=True)
 
             # --- Create paths ---#
             measurement_path = main_path / measurement
@@ -142,10 +149,22 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                             )  # Split at the first occurrence of ':'
                             note_dict[key] = value
 
-                    # --- Check if data was captured with closed feedback loop ---#
-                    if not note_dict["ForceMode"] == "Closed Loop":
-                        feedback_list.append(filename)
-                        feedback_flag = True
+                    if (
+                        feedback == Feedback.open
+                    ):  # Check for open feedback loop
+                        if not note_dict["ForceMode"] == "Open Loop":
+                            feedback_list.append(filename)
+                            feedback_flag = True
+                    elif (
+                        feedback == Feedback.closed
+                    ):  # Check for closed feedback loop
+                        if not note_dict["ForceMode"] == "Closed Loop":
+                            feedback_list.append(filename)
+                            feedback_flag = True
+                    elif feedback == Feedback.none:  # Don't check for anything
+                        pass
+                    else:
+                        raise ValueError("Invalid feedback option.")
 
                     # --- Convert deflection back to DeflV ---#
                     data[:, 1] = data[:, 1] / float(note_dict["InvOLS"])
@@ -313,11 +332,17 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                     print(f"Error processing {rawfile} in {measurement}: {e}.")
                     continue
 
-            # --- Trigger a warning if data was not captured with closed feefback loop ---#
-            if feedback_flag:
+            # --- Trigger a warning if data was not captured with the desired feedback loop ---#
+            if feedback_flag and feedback == Feedback.open:
                 print(
-                    rf"Attention! Some data in {measurement} was not captured with a closed feedback loop. Was this by purpose? The corresponding files are:\n{feedback_list}"
+                    f"Attention! Some data in {measurement} was not captured with an open feedback loop. Was this by purpose? The corresponding files are:"
                 )
+                pprint(feedback_list, width=80)
+            elif feedback_flag and feedback == Feedback.closed:
+                print(
+                    f"Attention! Some data in {measurement} was not captured with a closed feedback loop. Was this by purpose? The corresponding files are:"
+                )
+                pprint(feedback_list, width=80)
 
             print(f"Done with {measurement}.", flush=True)
 
