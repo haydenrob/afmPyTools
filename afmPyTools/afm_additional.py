@@ -4,6 +4,17 @@ from numpy.polynomial.polynomial import polyvander
 import pandas as pd
 import pathlib as pl
 import tkinter as tk
+from enum import Flag, auto
+
+
+class Feedback(Flag):
+    """
+    Enables to check for the type of feedback loop that was used to aquired the data
+    """
+
+    none = 0
+    open = auto()
+    closed = auto()
 
 
 def return_path(path_str):

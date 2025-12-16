@@ -12,7 +12,9 @@ from afmPyTools.afm_import import *
 # split approach and retract data
 
 
-def split_approach_retract(main_path, fitranges_df, plot_width=10):
+def split_approach_retract(
+    main_path, fitranges_df, plot_width=5, feedback=Feedback.none
+):
     """
     Split raw .ibw approach/retract traces and save them as text files.
 
@@ -50,6 +52,10 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
     plot_width : float, optional
             Width (in inches) used by plotting helpers when producing optional
             inspection figures. Defaults to 10.
+    feedback : Flag
+            Determines whether to check for open-loop (Feedback.open),
+            closed-loop (Feedback.closed) feedback or not (Feedback.none) when
+            processing the files.
 
     Returns
     -------
