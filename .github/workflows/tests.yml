@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install jupyter numpy matplotlib scipy pandas pytest nbmake nbclient nbformat igor
+          python -m pip install jupyter numpy==1.23.5 matplotlib scipy pandas pytest nbmake nbclient nbformat igor
 
       - name: Run demos
         run: |
