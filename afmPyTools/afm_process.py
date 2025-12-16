@@ -101,7 +101,7 @@ def split_approach_retract(
             # --- If desired: Check type of feedback loop later ---#
             feedback_list = []
             feedback_flag = False
-                
+
             # --- Create paths ---#
             measurement_path = main_path / measurement
             approach_path = measurement_path / "txt" / "trace"
@@ -149,18 +149,22 @@ def split_approach_retract(
                             )  # Split at the first occurrence of ':'
                             note_dict[key] = value
 
-                    if feedback == Feedback.open:   #Check for open feedback loop
+                    if (
+                        feedback == Feedback.open
+                    ):  # Check for open feedback loop
                         if not note_dict["ForceMode"] == "Open Loop":
-                                feedback_list.append(filename)
-                                feedback_flag = True
-                    elif feedback == Feedback.closed:   #Check for closed feedback loop
+                            feedback_list.append(filename)
+                            feedback_flag = True
+                    elif (
+                        feedback == Feedback.closed
+                    ):  # Check for closed feedback loop
                         if not note_dict["ForceMode"] == "Closed Loop":
-                                feedback_list.append(filename)
-                                feedback_flag = True
-                    elif feedback == Feedback.none:   #Don't check for anything
-                        pass     
+                            feedback_list.append(filename)
+                            feedback_flag = True
+                    elif feedback == Feedback.none:  # Don't check for anything
+                        pass
                     else:
-                        raise ValueError("Invalid feedback option.")                   
+                        raise ValueError("Invalid feedback option.")
 
                     # --- Convert deflection back to DeflV ---#
                     data[:, 1] = data[:, 1] / float(note_dict["InvOLS"])
@@ -330,10 +334,14 @@ def split_approach_retract(
 
             # --- Trigger a warning if data was not captured with the desired feedback loop ---#
             if feedback_flag and feedback == Feedback.open:
-                print(f"Attention! Some data in {measurement} was not captured with an open feedback loop. Was this by purpose? The corresponding files are:")
+                print(
+                    f"Attention! Some data in {measurement} was not captured with an open feedback loop. Was this by purpose? The corresponding files are:"
+                )
                 pprint(feedback_list, width=80)
             elif feedback_flag and feedback == Feedback.closed:
-                print(f"Attention! Some data in {measurement} was not captured with a closed feedback loop. Was this by purpose? The corresponding files are:")
+                print(
+                    f"Attention! Some data in {measurement} was not captured with a closed feedback loop. Was this by purpose? The corresponding files are:"
+                )
                 pprint(feedback_list, width=80)
 
             print(f"Done with {measurement}.", flush=True)
