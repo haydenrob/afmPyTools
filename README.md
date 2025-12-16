@@ -45,7 +45,7 @@ source .venv/bin/activate
 pip install -r requirements.txt  # create one with numpy,pandas,scipy,matplotlib,igor
 ```
 
-If you prefer cond a:
+If you prefer conda:
 
 ```bash
 conda create -n afm python=3.10
