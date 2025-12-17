@@ -1,3 +1,6 @@
+[![Test](https://github.com/refnx/refnx/actions/workflows/pythonpackage.yml/badge.svg)](https://github.com/refnx/refnx/actions/workflows/tests.yml)
+
+
 # afmPyTools
 
 A small collection of Python tools for processing and analysing atomic
