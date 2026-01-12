@@ -1395,7 +1395,7 @@ def merge_curves(
                 f"{len_wavelist} out of {num_fvssepfiles} curves merged. Moving on to the next folder."
             )
 
-        print(f"Finished with directory {main_path.name}.")
+    print(f"Finished with directory {main_path.name}.")
 
 
 # smooth master curve
