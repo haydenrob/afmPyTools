@@ -14,7 +14,7 @@ from afmPyTools.afm_import import *
 
 
 def split_approach_retract(
-    main_path, fitranges_df, plot_width=5, feedback=Feedback.none
+    main_path, fitranges_df, plot_width=5, feedback=Feedback.NONE
 ):
     """
     Split raw .ibw approach/retract traces and save them as text files.
@@ -53,9 +53,9 @@ def split_approach_retract(
     plot_width : float, optional
             Width (in inches) used by plotting helpers when producing optional
             inspection figures. Defaults to 10.
-    feedback : Flag
-            Determines whether to check for open-loop (Feedback.open),
-            closed-loop (Feedback.closed) feedback or not (Feedback.none) when
+    feedback : Enum
+            Determines whether to check for open-loop (Feedback.OPEN),
+            closed-loop (Feedback.CLOSED) feedback or not (Feedback.NONE) when
             processing the files.
 
     Returns
@@ -150,18 +150,18 @@ def split_approach_retract(
                             note_dict[key] = value
 
                     if (
-                        feedback == Feedback.open
+                        feedback == Feedback.OPEN
                     ):  # Check for open feedback loop
                         if not note_dict["ForceMode"] == "Open Loop":
                             feedback_list.append(filename)
                             feedback_flag = True
                     elif (
-                        feedback == Feedback.closed
+                        feedback == Feedback.CLOSED
                     ):  # Check for closed feedback loop
                         if not note_dict["ForceMode"] == "Closed Loop":
                             feedback_list.append(filename)
                             feedback_flag = True
-                    elif feedback == Feedback.none:  # Don't check for anything
+                    elif feedback == Feedback.NONE:  # Don't check for anything
                         pass
                     else:
                         raise ValueError("Invalid feedback option.")
