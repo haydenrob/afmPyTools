@@ -14,7 +14,7 @@ from afmPyTools.afm_import import *
 
 
 def split_approach_retract(
-    main_path, fitranges_df, plot_width=5, feedback=Feedback.none
+    main_path, fitranges_df, plot_width=5, feedback=Feedback.NONE
 ):
     """
     Split raw .ibw approach/retract traces and save them as text files.
@@ -53,9 +53,9 @@ def split_approach_retract(
     plot_width : float, optional
             Width (in inches) used by plotting helpers when producing optional
             inspection figures. Defaults to 10.
-    feedback : Flag
-            Determines whether to check for open-loop (Feedback.open),
-            closed-loop (Feedback.closed) feedback or not (Feedback.none) when
+    feedback : Enum
+            Determines whether to check for open-loop (Feedback.OPEN),
+            closed-loop (Feedback.CLOSED) feedback or not (Feedback.NONE) when
             processing the files.
 
     Returns
@@ -150,18 +150,18 @@ def split_approach_retract(
                             note_dict[key] = value
 
                     if (
-                        feedback == Feedback.open
+                        feedback == Feedback.OPEN
                     ):  # Check for open feedback loop
                         if not note_dict["ForceMode"] == "Open Loop":
                             feedback_list.append(filename)
                             feedback_flag = True
                     elif (
-                        feedback == Feedback.closed
+                        feedback == Feedback.CLOSED
                     ):  # Check for closed feedback loop
                         if not note_dict["ForceMode"] == "Closed Loop":
                             feedback_list.append(filename)
                             feedback_flag = True
-                    elif feedback == Feedback.none:  # Don't check for anything
+                    elif feedback == Feedback.NONE:  # Don't check for anything
                         pass
                     else:
                         raise ValueError("Invalid feedback option.")
@@ -409,9 +409,9 @@ def transform(
             Spring constant in N/m.
     R_eff: float
             Effective radius in m.
-    FoR_threshold : float
+    FoR_threshold : float or list of floats
             Threshold used by `conversion` to decide how to compute force-over-
-            separation (FoR) related quantities.
+            separation (FoR) related quantities. If float: uses identical threshold for all folders. If list: use separate threshold per folder.
     plotranges : dict
             Dictionary of plot limits and inset zoom parameters used by plotting
             helpers.
@@ -465,11 +465,17 @@ def transform(
     print(str(main_path))
     fitranges = fitranges_df.drop(fitranges_df.columns[0], axis=1).copy()
 
+    # --- Convert FoR_threshold to list if it's a scalar ---#
+    FoR_threshold_list = normalize_number(FoR_threshold, len(fitranges_df))
+
     for directory in fitranges_df.itertuples(index=True):
 
         # --- Extract measurement, spring contant and R_eff ---#
         idx = directory[0]
         measurement = directory[1]
+
+        # --- Extract FoR_threshold ---#
+        FoR_threshold_single = FoR_threshold_list[idx]
 
         txt_path = main_path / measurement / "txt"
 
@@ -524,7 +530,14 @@ def transform(
                     force,
                     FoR,
                 ) = conversion(
-                    zsnsr, DeflV, k, R_eff, idx, fitranges, True, FoR_threshold
+                    zsnsr,
+                    DeflV,
+                    k,
+                    R_eff,
+                    idx,
+                    fitranges,
+                    True,
+                    FoR_threshold_single,
                 )
                 fitranges_single["filename"] = (
                     rawfile.name
@@ -1382,7 +1395,7 @@ def merge_curves(
                 f"{len_wavelist} out of {num_fvssepfiles} curves merged. Moving on to the next folder."
             )
 
-        print(f"Finished with directory {main_path.name}.")
+    print(f"Finished with directory {main_path.name}.")
 
 
 # smooth master curve
