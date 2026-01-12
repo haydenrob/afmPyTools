@@ -409,9 +409,9 @@ def transform(
             Spring constant in N/m.
     R_eff: float
             Effective radius in m.
-    FoR_threshold : float
+    FoR_threshold : float or list of floats
             Threshold used by `conversion` to decide how to compute force-over-
-            separation (FoR) related quantities.
+            separation (FoR) related quantities. If float: uses identical threshold for all folders. If list: use separate threshold per folder.
     plotranges : dict
             Dictionary of plot limits and inset zoom parameters used by plotting
             helpers.
@@ -465,11 +465,17 @@ def transform(
     print(str(main_path))
     fitranges = fitranges_df.drop(fitranges_df.columns[0], axis=1).copy()
 
+    # --- Convert FoR_threshold to list if it's a scalar ---#
+    FoR_threshold_list = normalize_number(FoR_threshold, len(fitranges_df))
+
     for directory in fitranges_df.itertuples(index=True):
 
         # --- Extract measurement, spring contant and R_eff ---#
         idx = directory[0]
         measurement = directory[1]
+
+        # --- Extract FoR_threshold ---#
+        FoR_threshold_single = FoR_threshold_list[idx]
 
         txt_path = main_path / measurement / "txt"
 
@@ -524,7 +530,14 @@ def transform(
                     force,
                     FoR,
                 ) = conversion(
-                    zsnsr, DeflV, k, R_eff, idx, fitranges, True, FoR_threshold
+                    zsnsr,
+                    DeflV,
+                    k,
+                    R_eff,
+                    idx,
+                    fitranges,
+                    True,
+                    FoR_threshold_single,
                 )
                 fitranges_single["filename"] = (
                     rawfile.name
