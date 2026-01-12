@@ -436,3 +436,58 @@ def create_mask(df, column, multiples):
     )
 
     return mask
+
+
+def normalize_number(number, counts):
+    """
+    Normalize `number` into a list of length `counts`.
+
+    This function accepts either a scalar (int or float) or a sequence (list or tuple)
+    and returns a list with exactly `counts` elements.
+
+    Behaviour and algorithm
+    -----------------------
+    - If `number` is an int or float, a list repeating that value `counts` times is returned.
+    - If `number` is a list or tuple, its length must equal `counts`; the input is
+      returned as a `list` after validation.
+    - `Counts` must be a positive integer.
+
+    Parameters
+    ----------
+    number : int | float | list | tuple
+        The value(s) to normalize.
+    counts : int
+        Desired length of the output list; must be a positive integer.
+
+    Returns
+    -------
+    list
+        A list of numbers with length `counts`.
+
+    Raises
+    ------
+    ValueError
+        If `counts` is not a positive integer or if a provided sequence has the wrong length.
+    TypeError
+        If `number` is not an int/float or a list/tuple of numbers.
+
+    Notes and edge cases
+    --------------------
+    - Elements of input sequences are not further type-checked beyond the sequence type.
+    - Passing a tuple will return a new list with the same values.
+    """
+
+    if not isinstance(counts, int) or counts <= 0:
+        raise ValueError('"Counts" has to be a positive integer.')
+
+    if isinstance(number, (int, float)):
+        return [number] * counts
+    elif isinstance(number, (list, tuple)):
+        if len(number) != counts:
+            raise ValueError(
+                f"Length of input list ({len(number)}) is not correct. Expected length: {counts}."
+            )
+        return list(number)
+    raise TypeError(
+        "Please provide a number (int or float) or a list/tuple of numbers."
+    )
