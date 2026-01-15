@@ -206,7 +206,7 @@ def split_approach_retract(
                             scaling_factor,
                         )
                         plt.show()
-                        plt.plot()
+                        plt.close()
 
                     elif len(peaks) == 1:
 
@@ -234,7 +234,7 @@ def split_approach_retract(
                             scaling_factor,
                         )
                         plt.show()
-                        plt.plot()
+                        plt.close()
 
                     else:
 
@@ -253,7 +253,7 @@ def split_approach_retract(
                             scaling_factor,
                         )
                         plt.show()
-                        plt.plot()
+                        plt.close()
 
                         peak = int(
                             ask_user(len_data, peaks, measurement, filename)
@@ -270,7 +270,7 @@ def split_approach_retract(
                             scaling_factor,
                         )
                         plt.show()
-                        plt.plot()
+                        plt.close()
 
                     approach = data[: peak + 1]
                     retraction = (
