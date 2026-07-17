@@ -1,4 +1,4 @@
-[![Test](https://github.com/haydenrob/afmPyTools/actions/workflows/pythonpackage.yml/badge.svg)](https://github.com/haydenrob/afmPyTools/actions/workflows/tests.yml)
+[![Test](https://github.com/haydenrob/afmPyTools/actions/workflows/tests.yml/badge.svg)](https://github.com/haydenrob/afmPyTools/actions/workflows/tests.yml)
 
 
 # afmPyTools
