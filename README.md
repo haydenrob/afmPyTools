@@ -21,9 +21,7 @@ transformations, and writes results back to disk (text files and figures).
 
 The `.ibw` files compatible with this repository have been tested with:
 - Cypher ES AFM
-- MFP-3D BIO AFM
-
-from Asylum Research.
+- Bruker MFP-3D BIO AFM
 
 ## Features
 
