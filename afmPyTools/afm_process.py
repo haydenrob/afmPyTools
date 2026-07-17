@@ -149,8 +149,6 @@ def split_approach_retract(
                             )  # Split at the first occurrence of ':'
                             note_dict[key] = value
 
-                    
-
                     if (
                         feedback == Feedback.OPEN
                     ):  # Check for open feedback loop
@@ -368,7 +366,9 @@ def select_cc_fitparams(cc_fitparams_df, idx, measurement, rawfile):
     if isinstance(cc_fitparams_df, pd.Series):
         return cc_fitparams_df
 
-    columns = {column.strip().lower(): column for column in cc_fitparams_df.columns}
+    columns = {
+        column.strip().lower(): column for column in cc_fitparams_df.columns
+    }
 
     filename_column = None
     for name in ["filename", "rawfile", "file"]:
@@ -377,7 +377,9 @@ def select_cc_fitparams(cc_fitparams_df, idx, measurement, rawfile):
             break
     if filename_column is not None:
         filenames = cc_fitparams_df[filename_column].astype(str)
-        filename_mask = (filenames == rawfile.name) | (filenames == rawfile.stem)
+        filename_mask = (filenames == rawfile.name) | (
+            filenames == rawfile.stem
+        )
         if filename_mask.any():
             return cc_fitparams_df.loc[filename_mask].iloc[0]
 
@@ -387,9 +389,9 @@ def select_cc_fitparams(cc_fitparams_df, idx, measurement, rawfile):
             measurement_column = columns[name]
             break
     if measurement_column is not None:
-        measurement_mask = cc_fitparams_df[measurement_column].astype(str) == str(
-            measurement
-        )
+        measurement_mask = cc_fitparams_df[measurement_column].astype(
+            str
+        ) == str(measurement)
         if measurement_mask.any():
             return cc_fitparams_df.loc[measurement_mask].iloc[0]
 
@@ -419,16 +421,22 @@ def fit_reference_cc_fitparams(
     measurement_mask = fitranges_df[measurement_column].astype(str) == str(
         cc_fitparams_source
     )
-    source_idx = list(measurement_mask).index(True) if measurement_mask.any() else None
+    source_idx = (
+        list(measurement_mask).index(True) if measurement_mask.any() else None
+    )
     source_path = main_path / cc_fitparams_source / "txt"
     source_params = {}
     sensitivity_column = r"sensitivity / \si{\volt\per\metre}"
 
     for run in TrOrRe:
-        saveddata_path = source_path / run / "Force_vs_Separation" / "SavedData.txt"
+        saveddata_path = (
+            source_path / run / "Force_vs_Separation" / "SavedData.txt"
+        )
         if saveddata_path.exists():
             fitparams = pd.read_csv(saveddata_path, sep="\t", header=0)
-            slope_CC = pd.to_numeric(fitparams[sensitivity_column], errors="coerce").mean()
+            slope_CC = pd.to_numeric(
+                fitparams[sensitivity_column], errors="coerce"
+            ).mean()
             if pd.isna(slope_CC):
                 raise ValueError(
                     f"Could not read mean sensitivity from {saveddata_path}."
@@ -479,7 +487,9 @@ def fit_reference_cc_fitparams(
             )
 
         fitparams = pd.concat(fitparams_list, ignore_index=True)
-        slope_CC = pd.to_numeric(fitparams[sensitivity_column], errors="coerce").mean()
+        slope_CC = pd.to_numeric(
+            fitparams[sensitivity_column], errors="coerce"
+        ).mean()
         if pd.isna(slope_CC):
             raise ValueError(
                 f"Could not calculate mean sensitivity from reference folder '{cc_fitparams_source}' for run '{run}'."
@@ -1183,7 +1193,9 @@ def merge_curves(
                 fvssepfile_df = load_data(
                     FvsSep_path / fvssepfile, Reverse=False
                 )  # Returns transformed data, fvssepfile_df.iloc[:, 0] = separation, fvssepfile_df.iloc[:, 1] = force and fvssepfile_df.iloc[:, 1] = FoR
-                if fvssepfile_df is None or getattr(fvssepfile_df, "empty", False):
+                if fvssepfile_df is None or getattr(
+                    fvssepfile_df, "empty", False
+                ):
                     print(
                         f"Skipping {measurement} - {run} - {rawfile}: "
                         f"{fvssepfile} fehlt oder ist unlesbar."
@@ -1748,9 +1760,15 @@ def save_trace_retrace_smoothing_overlay(
                 )
 
     if Plot.force in plot:
-        scale_axes(ax_force[0], ax_ins_force[0], plotranges_temp, "lin", "force")
-        scale_axes(ax_force[1], ax_ins_force[1], plotranges_temp, "log", "force")
-        scale_axes(ax_force[2], ax_ins_force[2], plotranges_temp, "lin", "force")
+        scale_axes(
+            ax_force[0], ax_ins_force[0], plotranges_temp, "lin", "force"
+        )
+        scale_axes(
+            ax_force[1], ax_ins_force[1], plotranges_temp, "log", "force"
+        )
+        scale_axes(
+            ax_force[2], ax_ins_force[2], plotranges_temp, "lin", "force"
+        )
         zoom(
             ax_force[2][1, 1],
             plotranges["Baseline"]["BL_Zoom_Fmin"],

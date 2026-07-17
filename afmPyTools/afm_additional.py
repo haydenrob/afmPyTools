@@ -124,8 +124,10 @@ def linear_fit(xdata, ydata, start_idx, end_idx):
         )  # Convert polynomial object to coefficients
 
         # --- Calculate coefficient errors ---#
-        residual_sum = residuals[0] if len(residuals) > 0 else np.sum(
-            (y_fit - p(x_fit)) ** 2
+        residual_sum = (
+            residuals[0]
+            if len(residuals) > 0
+            else np.sum((y_fit - p(x_fit)) ** 2)
         )
         dof = max(len(y_fit) - 2, 1)
         sigma = np.sqrt(residual_sum / dof)  # Calculate residual variance
@@ -192,7 +194,9 @@ def fixed_sensitivity_fit(zsnsr, DeflV_corr, cc_fitparams):
 
     slope_CC = float(slope_CC)
     left_idx = zsnsr.idxmin()
-    intercept_CC = float(DeflV_corr.loc[left_idx] - slope_CC * zsnsr.loc[left_idx])
+    intercept_CC = float(
+        DeflV_corr.loc[left_idx] - slope_CC * zsnsr.loc[left_idx]
+    )
 
     slope_err_CC = _get_optional_cc_value(
         cc_fitparams,
@@ -301,16 +305,16 @@ def conversion(
             None,
         )
     DeflV_corr = line_subtract(zsnsr, DeflV, slope_BL, intercept_BL)
-####
-#
-#
-#
-#
-#
-#
-#
-#
-#
+    ####
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
     # --- Sensitivity fit ---#
     if cc_fitparams is None:
         slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = (
@@ -329,12 +333,12 @@ def conversion(
             None,
             None,
         )
-    
-#
-#
-#
-#
-#
+
+    #
+    #
+    #
+    #
+    #
     sensitivity = (
         slope_CC  # Sensitivity, negative because our curves start from contact
     )
@@ -362,12 +366,12 @@ def conversion(
         CC_highlim_idx = find_index(FoR, FoR_threshold)
 
         # --- Redo the conversion ---#
-####
-#
-#
-#hier nochmal fit kan ersmal ignoriert werden
-#
-#
+        ####
+        #
+        #
+        # hier nochmal fit kan ersmal ignoriert werden
+        #
+        #
         # --- Sensitivity fit ---#
         if cc_fitparams is None:
             slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = (
@@ -541,9 +545,7 @@ def create_mask(df, column, multiples):
         return values.notna()
 
     mean, stddev = values.mean(), values.std()
-    mask = values.between(
-        mean - multiples * stddev, mean + multiples * stddev
-    )
+    mask = values.between(mean - multiples * stddev, mean + multiples * stddev)
 
     return mask
 
