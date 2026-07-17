@@ -4,17 +4,17 @@ from numpy.polynomial.polynomial import polyvander
 import pandas as pd
 import pathlib as pl
 import tkinter as tk
-from enum import Flag, auto
+from enum import Enum, auto
 
 
-class Feedback(Flag):
+class Feedback(Enum):
     """
     Enables to check for the type of feedback loop that was used to aquired the data
     """
 
-    none = 0
-    open = auto()
-    closed = auto()
+    NONE = 0
+    OPEN = auto()
+    CLOSED = auto()
 
 
 def return_path(path_str):
@@ -124,9 +124,11 @@ def linear_fit(xdata, ydata, start_idx, end_idx):
         )  # Convert polynomial object to coefficients
 
         # --- Calculate coefficient errors ---#
-        sigma = np.sqrt(
-            residuals[0] / (len(y_fit) - 2)
-        )  # Calculate residual variance
+        residual_sum = residuals[0] if len(residuals) > 0 else np.sum(
+            (y_fit - p(x_fit)) ** 2
+        )
+        dof = max(len(y_fit) - 2, 1)
+        sigma = np.sqrt(residual_sum / dof)  # Calculate residual variance
         V = polyvander(x_fit, deg=1)
         cov_matrix = sigma**2 * np.linalg.inv(V.T @ V)
         intercept_err, slope_err = np.sqrt(np.diag(cov_matrix))
@@ -154,6 +156,74 @@ def find_index(data, value):
     return (data - value).abs().values.argmin()
 
 
+def _get_optional_cc_value(cc_fitparams, names):
+    """
+    Return the first available, non-empty CC parameter from a Series/dict.
+    """
+
+    if cc_fitparams is None:
+        return None
+
+    for name in names:
+        if name in cc_fitparams:
+            value = cc_fitparams[name]
+            if pd.notna(value):
+                return value
+
+    return None
+
+
+def fixed_sensitivity_fit(zsnsr, DeflV_corr, cc_fitparams):
+    """
+    Build CC fit parameters from a fixed sensitivity value.
+    """
+
+    slope_CC = _get_optional_cc_value(
+        cc_fitparams,
+        [
+            "slope_CC",
+            "slope cc",
+            "sensitivity",
+            r"sensitivity / \si{\volt\per\metre}",
+        ],
+    )
+    if slope_CC is None:
+        return None, None, None, None, None
+
+    slope_CC = float(slope_CC)
+    left_idx = zsnsr.idxmin()
+    intercept_CC = float(DeflV_corr.loc[left_idx] - slope_CC * zsnsr.loc[left_idx])
+
+    slope_err_CC = _get_optional_cc_value(
+        cc_fitparams,
+        [
+            "slope_err_CC",
+            "slope error CC",
+            "sensitivity_error",
+            r"sensitivity error / \si{\volt\per\metre}",
+        ],
+    )
+    intercept_err_CC = _get_optional_cc_value(
+        cc_fitparams,
+        [
+            "intercept_err_CC",
+            "intercept error CC",
+            "constant_compliance_offset_error",
+            r"constant compliance offset error / \si{\volt}",
+        ],
+    )
+    sigma_CC = _get_optional_cc_value(
+        cc_fitparams,
+        [
+            "sigma_CC",
+            "constant_compliance_sigma",
+            r"constant compliance residual standard deviation / \si{\volt}",
+        ],
+    )
+
+    return slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC
+
+
 def conversion(
     zsnsr,
     DeflV,
@@ -163,6 +233,7 @@ def conversion(
     fitranges,
     Apply_FoR_threshold=False,
     FoR_threshold=None,
+    cc_fitparams=None,
 ):
     """
     Converts DeflV vs znsr to force vs separation
@@ -230,11 +301,25 @@ def conversion(
             None,
         )
     DeflV_corr = line_subtract(zsnsr, DeflV, slope_BL, intercept_BL)
-
+####
+#
+#
+#
+#
+#
+#
+#
+#
+#
     # --- Sensitivity fit ---#
-    slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = (
-        linear_fit(zsnsr, DeflV_corr, CC_lowlim_idx, CC_highlim_idx)
-    )
+    if cc_fitparams is None:
+        slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = (
+            linear_fit(zsnsr, DeflV_corr, CC_lowlim_idx, CC_highlim_idx)
+        )
+    else:
+        slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = (
+            fixed_sensitivity_fit(zsnsr, DeflV_corr, cc_fitparams)
+        )
     if slope_CC is None or intercept_CC is None:  # In case the fit didn't work
         return (
             fitranges_temp,
@@ -244,6 +329,12 @@ def conversion(
             None,
             None,
         )
+    
+#
+#
+#
+#
+#
     sensitivity = (
         slope_CC  # Sensitivity, negative because our curves start from contact
     )
@@ -271,11 +362,21 @@ def conversion(
         CC_highlim_idx = find_index(FoR, FoR_threshold)
 
         # --- Redo the conversion ---#
-
+####
+#
+#
+#hier nochmal fit kan ersmal ignoriert werden
+#
+#
         # --- Sensitivity fit ---#
-        slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = (
-            linear_fit(zsnsr, DeflV_corr, CC_lowlim_idx, CC_highlim_idx)
-        )
+        if cc_fitparams is None:
+            slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = (
+                linear_fit(zsnsr, DeflV_corr, CC_lowlim_idx, CC_highlim_idx)
+            )
+        else:
+            slope_CC, intercept_CC, slope_err_CC, intercept_err_CC, sigma_CC = (
+                fixed_sensitivity_fit(zsnsr, DeflV_corr, cc_fitparams)
+            )
         if (
             slope_CC is None or intercept_CC is None
         ):  # In case the fit didn't work
@@ -303,31 +404,34 @@ def conversion(
         FoR.rename("FoR", inplace=True)
 
     # --- Save fit ranges ---#
+    CC_highlim_save_idx = max(CC_highlim_idx - 1, 0)
+    BL_highlim_save_idx = max(BL_highlim_idx - 1, 0)
+
     fitranges_single["length / points"] = num_pnts  # Number of data points
     (
         fitranges_single["CC_lowlim_idx"],
         fitranges_single["CC_lowlim_force / N"],
         fitranges_single["CC_lowlim_FoR / N/m"],
-    ) = (CC_lowlim_idx, force[CC_lowlim_idx], FoR[CC_lowlim_idx])
+    ) = (CC_lowlim_idx, force.iloc[CC_lowlim_idx], FoR.iloc[CC_lowlim_idx])
     (
         fitranges_single["CC_highlim_idx"],
         fitranges_single["CC_highlim_force / N"],
         fitranges_single["CC_highlim_FoR / N/m"],
     ) = (
         CC_highlim_idx,
-        force[CC_highlim_idx - 1],
-        FoR[CC_highlim_idx - 1],
+        force.iloc[CC_highlim_save_idx],
+        FoR.iloc[CC_highlim_save_idx],
     )  # Upper index is always excluded
     (
         fitranges_single["BL_lowlim_idx"],
         fitranges_single["BL_lowlim_separation / m"],
-    ) = (BL_lowlim_idx, separation[BL_lowlim_idx])
+    ) = (BL_lowlim_idx, separation.iloc[BL_lowlim_idx])
     (
         fitranges_single["BL_highlim_idx"],
         fitranges_single["BL_highlim_separation / m"],
     ) = (
         BL_highlim_idx,
-        separation[BL_highlim_idx - 1],
+        separation.iloc[BL_highlim_save_idx],
     )  # Upper index is always excluded
 
     # --- Save fit results to dataframe---#
@@ -430,9 +534,70 @@ def create_mask(df, column, multiples):
     Takes column 'column' of dataframe and creates a mask depending on mean and standard deviation
     """
 
-    mean, stddev = df[f"{column}"].mean(), df[f"{column}"].std()
-    mask = df[f"{column}"].between(
+    values = pd.to_numeric(df[f"{column}"], errors="coerce")
+    if values.notna().sum() == 0:
+        return pd.Series(True, index=df.index)
+    if values.notna().sum() == 1:
+        return values.notna()
+
+    mean, stddev = values.mean(), values.std()
+    mask = values.between(
         mean - multiples * stddev, mean + multiples * stddev
     )
 
     return mask
+
+
+def normalize_number(number, counts):
+    """
+    Normalize `number` into a list of length `counts`.
+
+    This function accepts either a scalar (int or float) or a sequence (list or tuple)
+    and returns a list with exactly `counts` elements.
+
+    Behaviour and algorithm
+    -----------------------
+    - If `number` is an int or float, a list repeating that value `counts` times is returned.
+    - If `number` is a list or tuple, its length must equal `counts`; the input is
+      returned as a `list` after validation.
+    - `Counts` must be a positive integer.
+
+    Parameters
+    ----------
+    number : int | float | list | tuple
+        The value(s) to normalize.
+    counts : int
+        Desired length of the output list; must be a positive integer.
+
+    Returns
+    -------
+    list
+        A list of numbers with length `counts`.
+
+    Raises
+    ------
+    ValueError
+        If `counts` is not a positive integer or if a provided sequence has the wrong length.
+    TypeError
+        If `number` is not an int/float or a list/tuple of numbers.
+
+    Notes and edge cases
+    --------------------
+    - Elements of input sequences are not further type-checked beyond the sequence type.
+    - Passing a tuple will return a new list with the same values.
+    """
+
+    if not isinstance(counts, int) or counts <= 0:
+        raise ValueError('"Counts" has to be a positive integer.')
+
+    if isinstance(number, (int, float)):
+        return [number] * counts
+    elif isinstance(number, (list, tuple)):
+        if len(number) != counts:
+            raise ValueError(
+                f"Length of input list ({len(number)}) is not correct. Expected length: {counts}."
+            )
+        return list(number)
+    raise TypeError(
+        "Please provide a number (int or float) or a list/tuple of numbers."
+    )
