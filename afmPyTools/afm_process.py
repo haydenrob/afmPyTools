@@ -146,7 +146,7 @@ def split_approach_retract(
                             key, value = entry.split(
                                 ":", 1
                             )  # Split at the first occurrence of ':'
-                            note_dict[key] = value
+                            note_dict[key] = value.strip()
 
                     if (
                         feedback == Feedback.OPEN
