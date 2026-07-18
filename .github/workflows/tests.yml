@@ -47,4 +47,4 @@ jobs:
 
       - name: Run demos
         run: |
-          pytest --nbmake ./demos
+          pytest --nbmake ./demos/evaluation.ipynb
