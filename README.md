@@ -1,3 +1,6 @@
+[![Test](https://github.com/haydenrob/afmPyTools/actions/workflows/tests.yml/badge.svg)](https://github.com/haydenrob/afmPyTools/actions/workflows/tests.yml)
+
+
 # afmPyTools
 
 A small collection of Python tools for processing and analysing atomic

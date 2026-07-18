@@ -1,6 +1,7 @@
 import pandas as pd
 import igor
 import igor.binarywave
+from pprint import pprint
 from scipy.signal import find_peaks
 from scipy.ndimage import gaussian_filter1d, zoom
 import pathlib as pl
@@ -8,11 +9,12 @@ import pathlib as pl
 from afmPyTools.afm_plotting import *
 from afmPyTools.afm_import import *
 
-
 # split approach and retract data
 
 
-def split_approach_retract(main_path, fitranges_df, plot_width=10):
+def split_approach_retract(
+    main_path, fitranges_df, plot_width=5, feedback=Feedback.NONE
+):
     """
     Split raw .ibw approach/retract traces and save them as text files.
 
@@ -50,6 +52,10 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
     plot_width : float, optional
             Width (in inches) used by plotting helpers when producing optional
             inspection figures. Defaults to 10.
+    feedback : Enum
+            Determines whether to check for open-loop (Feedback.OPEN),
+            closed-loop (Feedback.CLOSED) feedback or not (Feedback.NONE) when
+            processing the files.
 
     Returns
     -------
@@ -89,11 +95,11 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
 
         try:
 
-            # --- Helpers to check if data was captured with closed feedback loop ---#
+            print(f"Now starting with {measurement}.", flush=True)
+
+            # --- If desired: Check type of feedback loop later ---#
             feedback_list = []
             feedback_flag = False
-
-            print(f"Now starting with {measurement}.", flush=True)
 
             # --- Create paths ---#
             measurement_path = main_path / measurement
@@ -140,12 +146,24 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                             key, value = entry.split(
                                 ":", 1
                             )  # Split at the first occurrence of ':'
-                            note_dict[key] = value
+                            note_dict[key] = value.strip()
 
-                    # --- Check if data was captured with closed feedback loop ---#
-                    if not note_dict["ForceMode"] == "Closed Loop":
-                        feedback_list.append(filename)
-                        feedback_flag = True
+                    if (
+                        feedback == Feedback.OPEN
+                    ):  # Check for open feedback loop
+                        if not note_dict["ForceMode"] == "Open Loop":
+                            feedback_list.append(filename)
+                            feedback_flag = True
+                    elif (
+                        feedback == Feedback.CLOSED
+                    ):  # Check for closed feedback loop
+                        if not note_dict["ForceMode"] == "Closed Loop":
+                            feedback_list.append(filename)
+                            feedback_flag = True
+                    elif feedback == Feedback.NONE:  # Don't check for anything
+                        pass
+                    else:
+                        raise ValueError("Invalid feedback option.")
 
                     # --- Convert deflection back to DeflV ---#
                     data[:, 1] = data[:, 1] / float(note_dict["InvOLS"])
@@ -187,7 +205,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                             scaling_factor,
                         )
                         plt.show()
-                        plt.plot()
+                        plt.close()
 
                     elif len(peaks) == 1:
 
@@ -215,7 +233,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                             scaling_factor,
                         )
                         plt.show()
-                        plt.plot()
+                        plt.close()
 
                     else:
 
@@ -234,7 +252,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                             scaling_factor,
                         )
                         plt.show()
-                        plt.plot()
+                        plt.close()
 
                         peak = int(
                             ask_user(len_data, peaks, measurement, filename)
@@ -251,7 +269,7 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                             scaling_factor,
                         )
                         plt.show()
-                        plt.plot()
+                        plt.close()
 
                     approach = data[: peak + 1]
                     retraction = (
@@ -313,11 +331,17 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
                     print(f"Error processing {rawfile} in {measurement}: {e}.")
                     continue
 
-            # --- Trigger a warning if data was not captured with closed feefback loop ---#
-            if feedback_flag:
+            # --- Trigger a warning if data was not captured with the desired feedback loop ---#
+            if feedback_flag and feedback == Feedback.open:
                 print(
-                    rf"Attention! Some data in {measurement} was not captured with a closed feedback loop. Was this by purpose? The corresponding files are:\n{feedback_list}"
+                    f"Attention! Some data in {measurement} was not captured with an open feedback loop. Was this by purpose? The corresponding files are:"
                 )
+                pprint(feedback_list, width=80)
+            elif feedback_flag and feedback == Feedback.closed:
+                print(
+                    f"Attention! Some data in {measurement} was not captured with a closed feedback loop. Was this by purpose? The corresponding files are:"
+                )
+                pprint(feedback_list, width=80)
 
             print(f"Done with {measurement}.", flush=True)
 
@@ -329,6 +353,153 @@ def split_approach_retract(main_path, fitranges_df, plot_width=10):
 
 
 # transform into force curve
+
+
+def select_cc_fitparams(cc_fitparams_df, idx, measurement, rawfile):
+    """
+    Select optional fixed CC parameters for one raw curve.
+    """
+
+    if cc_fitparams_df is None:
+        return None
+    if isinstance(cc_fitparams_df, pd.Series):
+        return cc_fitparams_df
+
+    columns = {
+        column.strip().lower(): column for column in cc_fitparams_df.columns
+    }
+
+    filename_column = None
+    for name in ["filename", "rawfile", "file"]:
+        if name in columns:
+            filename_column = columns[name]
+            break
+    if filename_column is not None:
+        filenames = cc_fitparams_df[filename_column].astype(str)
+        filename_mask = (filenames == rawfile.name) | (
+            filenames == rawfile.stem
+        )
+        if filename_mask.any():
+            return cc_fitparams_df.loc[filename_mask].iloc[0]
+
+    measurement_column = None
+    for name in ["measurement", "folder", "directory"]:
+        if name in columns:
+            measurement_column = columns[name]
+            break
+    if measurement_column is not None:
+        measurement_mask = cc_fitparams_df[measurement_column].astype(
+            str
+        ) == str(measurement)
+        if measurement_mask.any():
+            return cc_fitparams_df.loc[measurement_mask].iloc[0]
+
+    if idx in cc_fitparams_df.index:
+        return cc_fitparams_df.loc[idx]
+    if idx < len(cc_fitparams_df):
+        return cc_fitparams_df.iloc[idx]
+
+    return None
+
+
+def fit_reference_cc_fitparams(
+    main_path,
+    fitranges_df,
+    fitranges,
+    k,
+    R_eff,
+    FoR_threshold_list,
+    TrOrRe,
+    cc_fitparams_source,
+):
+    """
+    Fit one measurement normally and return mean CC parameters per run.
+    """
+
+    measurement_column = fitranges_df.columns[0]
+    measurement_mask = fitranges_df[measurement_column].astype(str) == str(
+        cc_fitparams_source
+    )
+    source_idx = (
+        list(measurement_mask).index(True) if measurement_mask.any() else None
+    )
+    source_path = main_path / cc_fitparams_source / "txt"
+    source_params = {}
+    sensitivity_column = r"sensitivity / \si{\volt\per\metre}"
+
+    for run in TrOrRe:
+        saveddata_path = (
+            source_path / run / "Force_vs_Separation" / "SavedData.txt"
+        )
+        if saveddata_path.exists():
+            fitparams = pd.read_csv(saveddata_path, sep="\t", header=0)
+            slope_CC = pd.to_numeric(
+                fitparams[sensitivity_column], errors="coerce"
+            ).mean()
+            if pd.isna(slope_CC):
+                raise ValueError(
+                    f"Could not read mean sensitivity from {saveddata_path}."
+                )
+
+            source_params[run] = pd.Series({"slope_CC": slope_CC})
+            print(
+                f"Using mean CC sensitivity from {cc_fitparams_source} - {run}: {slope_CC}"
+            )
+            continue
+        if source_idx is None:
+            raise ValueError(
+                f"CC reference folder '{cc_fitparams_source}' is not in fitranges_df "
+                f"and no SavedData.txt was found for run '{run}'."
+            )
+
+        run_path = source_path / run
+        rawfiles = [
+            rawfile
+            for rawfile in run_path.iterdir()
+            if rawfile.is_file() and rawfile.name.endswith("_RAW.txt")
+        ]
+        rawfiles.sort()
+
+        fitparams_list = []
+        for rawfile in rawfiles:
+            rawfile_df = load_data(rawfile, Reverse=True)
+            zsnsr = rawfile_df.iloc[:, 0]
+            DeflV = rawfile_df.iloc[:, 1]
+
+            _, _, fitparams_single, separation, force, FoR = conversion(
+                zsnsr,
+                DeflV,
+                k,
+                R_eff,
+                source_idx,
+                fitranges,
+                True,
+                FoR_threshold_list[source_idx],
+            )
+            if separation is None or force is None or FoR is None:
+                continue
+            fitparams_list.append(fitparams_single)
+
+        if not fitparams_list:
+            raise ValueError(
+                f"No valid CC fits found in reference folder '{cc_fitparams_source}' for run '{run}'."
+            )
+
+        fitparams = pd.concat(fitparams_list, ignore_index=True)
+        slope_CC = pd.to_numeric(
+            fitparams[sensitivity_column], errors="coerce"
+        ).mean()
+        if pd.isna(slope_CC):
+            raise ValueError(
+                f"Could not calculate mean sensitivity from reference folder '{cc_fitparams_source}' for run '{run}'."
+            )
+
+        source_params[run] = pd.Series({"slope_CC": slope_CC})
+        print(
+            f"Using mean CC sensitivity from {cc_fitparams_source} - {run}: {slope_CC}"
+        )
+
+    return source_params
 
 
 def transform(
@@ -345,6 +516,8 @@ def transform(
     scale_inset,
     plot=Plot.both,
     save=True,
+    cc_fitparams_df=None,
+    cc_fitparams_source=None,
 ):
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
@@ -384,9 +557,9 @@ def transform(
             Spring constant in N/m.
     R_eff: float
             Effective radius in m.
-    FoR_threshold : float
+    FoR_threshold : float or list of floats
             Threshold used by `conversion` to decide how to compute force-over-
-            separation (FoR) related quantities.
+            separation (FoR) related quantities. If float: uses identical threshold for all folders. If list: use separate threshold per folder.
     plotranges : dict
             Dictionary of plot limits and inset zoom parameters used by plotting
             helpers.
@@ -406,6 +579,15 @@ def transform(
             FoR (Plot.FoR) or both (Plot.both).
     save: boolean
             If True, the created plots are saved to disk.
+    cc_fitparams_df: pd.DataFrame, optional
+            Optional fixed constant-compliance parameters. If None, the
+            sensitivity is fitted as before. If provided, each selected row must
+            contain `slope_CC` (or `sensitivity`). Matching is done by
+            `filename`, then by `measurement`/`folder`, then by row index.
+    cc_fitparams_source: str, optional
+            Optional reference measurement folder. If provided, this folder is
+            fitted normally first and its mean sensitivity per run is used as a
+            fixed `slope_CC` for all folders.
 
     Returns
     -------
@@ -440,11 +622,36 @@ def transform(
     print(str(main_path))
     fitranges = fitranges_df.drop(fitranges_df.columns[0], axis=1).copy()
 
+    # --- Convert FoR_threshold to list if it's a scalar ---#
+    FoR_threshold_list = normalize_number(FoR_threshold, len(fitranges_df))
+
+    if cc_fitparams_df is not None and cc_fitparams_source is not None:
+        raise ValueError(
+            "Please use either cc_fitparams_df or cc_fitparams_source, not both."
+        )
+
+    if cc_fitparams_source is None:
+        cc_fitparams_by_run = None
+    else:
+        cc_fitparams_by_run = fit_reference_cc_fitparams(
+            main_path,
+            fitranges_df,
+            fitranges,
+            k,
+            R_eff,
+            FoR_threshold_list,
+            TrOrRe,
+            cc_fitparams_source,
+        )
+
     for directory in fitranges_df.itertuples(index=True):
 
         # --- Extract measurement, spring contant and R_eff ---#
         idx = directory[0]
         measurement = directory[1]
+
+        # --- Extract FoR_threshold ---#
+        FoR_threshold_single = FoR_threshold_list[idx]
 
         txt_path = main_path / measurement / "txt"
 
@@ -461,6 +668,8 @@ def transform(
             run_path = txt_path / run
             FvsSep_path = run_path / "Force_vs_Separation"
             FvsSep_path.mkdir(exist_ok=True)
+            for old_curve_file in FvsSep_path.glob("Force_vs_Separation*.txt"):
+                old_curve_file.unlink()
 
             force_file = FvsSep_path / "F_vs_Sep_Transformation.png"
             FoR_file = FvsSep_path / "FoR_vs_Sep_Transformation.png"
@@ -489,6 +698,12 @@ def transform(
                 )  # Returns raw data, rawfile_df.iloc[:, 0] = zsnsr and rawfile_df.iloc[:, 1] = DeflV
                 zsnsr = rawfile_df.iloc[:, 0]
                 DeflV = rawfile_df.iloc[:, 1]
+                if cc_fitparams_by_run is None:
+                    cc_fitparams_single = select_cc_fitparams(
+                        cc_fitparams_df, idx, measurement, rawfile
+                    )
+                else:
+                    cc_fitparams_single = cc_fitparams_by_run[run]
 
                 # --- Conversion from DeflV vs zsnsr to force vs separation ---#
                 (
@@ -499,7 +714,15 @@ def transform(
                     force,
                     FoR,
                 ) = conversion(
-                    zsnsr, DeflV, k, R_eff, idx, fitranges, True, FoR_threshold
+                    zsnsr,
+                    DeflV,
+                    k,
+                    R_eff,
+                    idx,
+                    fitranges,
+                    True,
+                    FoR_threshold_single,
+                    cc_fitparams_single,
                 )
                 fitranges_single["filename"] = (
                     rawfile.name
@@ -710,6 +933,11 @@ def merge_curves(
             FoR (Plot.FoR) or both (Plot.both).
     save: boolean
             If True, the created plots are saved to disk.
+    plot_trace_retrace_overlay: boolean
+            If True, an additional trace/retrace overlay plot is created per
+            measurement. The smoothed trace curve is plotted in red, retrace in
+            blue, using the same lin/log/zoom layout as the regular smoothing
+            plots.
 
     Returns
     -------
@@ -964,6 +1192,14 @@ def merge_curves(
                 fvssepfile_df = load_data(
                     FvsSep_path / fvssepfile, Reverse=False
                 )  # Returns transformed data, fvssepfile_df.iloc[:, 0] = separation, fvssepfile_df.iloc[:, 1] = force and fvssepfile_df.iloc[:, 1] = FoR
+                if fvssepfile_df is None or getattr(
+                    fvssepfile_df, "empty", False
+                ):
+                    print(
+                        f"Skipping {measurement} - {run} - {rawfile}: "
+                        f"{fvssepfile} fehlt oder ist unlesbar."
+                    )
+                    continue
 
                 # --- Extracting separation, force and FoR ---#
                 separation = fvssepfile_df.iloc[:, 0].copy()
@@ -1109,6 +1345,11 @@ def merge_curves(
             wavelist.to_csv(extra_path / "wavelist.txt", sep="\t", index=False)
 
             # --- Merge the force curves and sort them according to first column with zsnsr data ---#
+            if not df_list:
+                print(
+                    f"Skipping {measurement} - {run}: no force curves selected for merging."
+                )
+                continue
             fvssepfile_df_sorted = mergeandsort(df_list)
 
             # --- Convert everything back to separation ---#
@@ -1357,10 +1598,229 @@ def merge_curves(
                 f"{len_wavelist} out of {num_fvssepfiles} curves merged. Moving on to the next folder."
             )
 
-        print(f"Finished with directory {main_path.name}.")
+    print(f"Finished with directory {main_path.name}.")
 
 
 # smooth master curve
+
+
+def plot_smoothed_overlay(ax, ax_ins, x, y, scaling_factor, color, label):
+    """
+    Plot one smoothed trace/retrace curve into all smoothing subpanels.
+    """
+
+    markersize = 2 * scaling_factor
+    for subplot in (ax[0, 0], ax[1, 1], ax[0, 1]):
+        subplot.plot(
+            x,
+            y,
+            marker=".",
+            markersize=markersize,
+            color=color,
+            linewidth=0,
+            label=label,
+        )
+    ax_ins.plot(
+        x,
+        y,
+        marker=".",
+        markersize=markersize,
+        color=color,
+        linewidth=0,
+        label=label,
+    )
+
+
+def save_trace_retrace_smoothing_overlay(
+    measurement,
+    txt_path,
+    smoothed_runs,
+    singleplot_width,
+    scaling_factor,
+    plotranges,
+    nth,
+    plot,
+    save,
+):
+    """
+    Save additional smoothing plots with trace and retrace overlaid.
+    """
+
+    if "trace" not in smoothed_runs or "retrace" not in smoothed_runs:
+        print(
+            f"Skipping trace/retrace overlay for {measurement}: trace or retrace data missing."
+        )
+        return
+
+    overlay_path = txt_path / "extra"
+    overlay_path.mkdir(exist_ok=True)
+    force_file = overlay_path / "F_vs_Sep_Smoothing_Trace_Retrace_Overlay.png"
+    FoR_file = overlay_path / "FoR_vs_Sep_Smoothing_Trace_Retrace_Overlay.png"
+
+    trace_data = smoothed_runs["trace"]
+    retrace_data = smoothed_runs["retrace"]
+
+    plotranges_temp = copy.deepcopy(plotranges)
+    plotranges_temp = dynamic_plotranges(
+        trace_data["separation"],
+        trace_data["force"],
+        trace_data["FoR"],
+        plotranges,
+    )
+    fitranges_save = pd.concat(
+        [trace_data["fitranges"], retrace_data["fitranges"]],
+        ignore_index=True,
+    )
+
+    if Plot.force in plot:
+        fig_force = plot_grid(singleplot_width, 1, 3)
+        ax_force = []
+        ax_ins_force = []
+    if Plot.FoR in plot:
+        fig_FoR = plot_grid(singleplot_width, 1, 3)
+        ax_FoR = []
+        ax_ins_FoR = []
+
+    titles = ["Overview - Lin", "Overview - Log", "Zoom"]
+    scale_insets = ["lin", "log", "lin"]
+    x_positions = [0.167, 0.5, 0.833]
+    for cell, (title, scale_inset, x_position) in enumerate(
+        zip(titles, scale_insets, x_positions)
+    ):
+        cell_rect = cal_cell(cell, 1, 3)
+        if Plot.force in plot:
+            ax_single, ax_ins_single = plot_cell(
+                fig_force,
+                cell_rect,
+                scaling_factor,
+                plotranges,
+                scale_inset,
+                "force",
+            )
+            ax_force.append(ax_single)
+            ax_ins_force.append(ax_ins_single)
+            fig_force.text(
+                x_position,
+                0.975,
+                title,
+                ha="center",
+                va="top",
+                fontweight="bold",
+                fontsize=36 * scaling_factor,
+            )
+        if Plot.FoR in plot:
+            ax_single, ax_ins_single = plot_cell(
+                fig_FoR,
+                cell_rect,
+                scaling_factor,
+                plotranges,
+                scale_inset,
+                "FoR",
+            )
+            ax_FoR.append(ax_single)
+            ax_ins_FoR.append(ax_ins_single)
+            fig_FoR.text(
+                x_position,
+                0.975,
+                title,
+                ha="center",
+                va="top",
+                fontweight="bold",
+                fontsize=36 * scaling_factor,
+            )
+
+    colors = {"trace": "red", "retrace": "blue"}
+    for run, run_data in smoothed_runs.items():
+        separation_thin = run_data["separation"][::nth]
+        force_thin = run_data["force"][::nth]
+        FoR_thin = run_data["FoR"][::nth]
+
+        if Plot.force in plot:
+            for ax_idx, ax_single in enumerate(ax_force):
+                plot_smoothed_overlay(
+                    ax_single,
+                    ax_ins_force[ax_idx],
+                    separation_thin,
+                    force_thin,
+                    scaling_factor,
+                    colors.get(run, "black"),
+                    run,
+                )
+        if Plot.FoR in plot:
+            for ax_idx, ax_single in enumerate(ax_FoR):
+                plot_smoothed_overlay(
+                    ax_single,
+                    ax_ins_FoR[ax_idx],
+                    separation_thin,
+                    FoR_thin,
+                    scaling_factor,
+                    colors.get(run, "black"),
+                    run,
+                )
+
+    if Plot.force in plot:
+        scale_axes(
+            ax_force[0], ax_ins_force[0], plotranges_temp, "lin", "force"
+        )
+        scale_axes(
+            ax_force[1], ax_ins_force[1], plotranges_temp, "log", "force"
+        )
+        scale_axes(
+            ax_force[2], ax_ins_force[2], plotranges_temp, "lin", "force"
+        )
+        zoom(
+            ax_force[2][1, 1],
+            plotranges["Baseline"]["BL_Zoom_Fmin"],
+            plotranges["Baseline"]["BL_Zoom_Fmax"],
+            plotranges["Baseline"]["BL_Zoom_Fsteps"],
+        )
+        highlight_fitranges(ax_force[0], fitranges_save, mode="force")
+        highlight_fitranges(ax_force[1], fitranges_save, mode="force")
+        for ax_single in ax_force:
+            ax_single[0, 1].legend()
+        if save:
+            fig_force.savefig(
+                force_file,
+                transparent=None,
+                dpi=150,
+                bbox_inches="tight",
+                pad_inches=0.1,
+                facecolor="auto",
+                edgecolor="auto",
+            )
+        elif force_file.exists():
+            force_file.unlink()
+
+    if Plot.FoR in plot:
+        scale_axes(ax_FoR[0], ax_ins_FoR[0], plotranges_temp, "lin", "FoR")
+        scale_axes(ax_FoR[1], ax_ins_FoR[1], plotranges_temp, "log", "FoR")
+        scale_axes(ax_FoR[2], ax_ins_FoR[2], plotranges_temp, "lin", "FoR")
+        zoom(
+            ax_FoR[2][1, 1],
+            plotranges["Baseline"]["BL_Zoom_FoRmin"],
+            plotranges["Baseline"]["BL_Zoom_FoRmax"],
+            plotranges["Baseline"]["BL_Zoom_FoRsteps"],
+        )
+        highlight_fitranges(ax_FoR[0], fitranges_save, mode="FoR")
+        highlight_fitranges(ax_FoR[1], fitranges_save, mode="FoR")
+        for ax_single in ax_FoR:
+            ax_single[0, 1].legend()
+        if save:
+            fig_FoR.savefig(
+                FoR_file,
+                transparent=None,
+                dpi=150,
+                bbox_inches="tight",
+                pad_inches=0.1,
+                facecolor="auto",
+                edgecolor="auto",
+            )
+        elif FoR_file.exists():
+            FoR_file.unlink()
+
+    plt.show(block=False)
+    plt.pause(0.1)
+    plt.close()
 
 
 def smooth_mastercurve(
@@ -1374,6 +1834,7 @@ def smooth_mastercurve(
     sigma,
     plot=Plot.both,
     save=True,
+    plot_trace_retrace_overlay=False,
 ):
     """
     Smooth the previously merged master curve(s) and save the smoothed result.
@@ -1454,6 +1915,7 @@ def smooth_mastercurve(
         measurement = directory[1]
 
         txt_path = main_path / measurement / "txt"
+        smoothed_runs = {}
 
         # --- Loop over approach and retraction ---#
         for run in TrOrRe:
@@ -1461,6 +1923,7 @@ def smooth_mastercurve(
             print(f"{measurement} - {run}")
             run_path = txt_path / run
             extra_path = run_path / "extra"
+            FvsSep_path = run_path / "Force_vs_Separation"
 
             force_file = extra_path / "F_vs_Sep_Smoothing.png"
             FoR_file = extra_path / "FoR_vs_Sep_Smoothing.png"
@@ -1488,14 +1951,12 @@ def smooth_mastercurve(
             separationMaster_smth = zsnsr_smth.rename("separationMaster_smth")
             separationMaster_smth += forceMaster_smth / k
 
+            # --- Load fit ranges again ---#
+            fitranges_save = pd.read_csv(
+                FvsSep_path / "fitranges.txt", sep="\t", header=0
+            )
+
             if plot != Plot.none:  # Check whether plotting is desired
-
-                # --- Load fit ranges again ---#
-                FvsSep_path = run_path / "Force_vs_Separation"
-                fitranges_save = pd.read_csv(
-                    FvsSep_path / "fitranges.txt", sep="\t", header=0
-                )
-
                 # --- Create plot area for grid ---#
                 if Plot.force in plot:  # Force
                     fig_force = plot_grid(singleplot_width, 1, 3)
@@ -1794,6 +2255,26 @@ def smooth_mastercurve(
                 forceMaster_smth,
                 forceMaster_smth_FoR,
                 extra_path,
+            )
+
+            smoothed_runs[run] = {
+                "separation": separationMaster_smth,
+                "force": forceMaster_smth,
+                "FoR": forceMaster_smth_FoR,
+                "fitranges": fitranges_save,
+            }
+
+        if plot_trace_retrace_overlay and plot != Plot.none:
+            save_trace_retrace_smoothing_overlay(
+                measurement,
+                txt_path,
+                smoothed_runs,
+                singleplot_width,
+                scaling_factor,
+                plotranges,
+                nth,
+                plot,
+                save,
             )
 
     print(f"Finished with directory {main_path.name}.")
