@@ -1,9 +1,12 @@
+import math
+import numpy as np
+import matplotlib.pyplot as plt
 import pandas as pd
 import igor
 import igor.binarywave
 from pprint import pprint
 from scipy.signal import find_peaks
-from scipy.ndimage import gaussian_filter1d, zoom
+from scipy.ndimage import gaussian_filter1d
 import pathlib as pl
 
 from afmPyTools.afm_plotting import *
@@ -19,7 +22,7 @@ def split_approach_retract(
     Split raw .ibw approach/retract traces and save them as text files.
 
     This function scans each measurement directory under `main_path` (the
-    measurement names are obtained from the 'fitranges` dataframe),
+    measurement names are taken from the first column of `fitranges_df`),
     loads every `.ibw` file found and separates the recorded approach and
     retraction segments. The split point is determined automatically by
     finding peaks in the deflection channel, with a series of fallbacks for
@@ -35,9 +38,11 @@ def split_approach_retract(
         of the deflection signal and uses `scipy.signal.find_peaks` to locate
         candidate peaks.
     - If no peak is found the data are split at the midpoint. If one peak is
-        found that index is used. If several close/equal peaks are detected the
-        last peak is chosen. For other ambiguous multi-peak cases the user is
-        prompted (via `ask_user`) to select a split index.
+        found that index is used. If several peaks with exactly equal heights
+        lying within 100 points of each other are detected, the last one is
+        chosen. For any other multi-peak case the user is prompted (via
+        `ask_user`) to choose between the first peak, the last peak and the
+        midpoint.
     - Approach and retraction blocks are sorted by the z-sensor column and
         the sign convention applied to match the project's prior Igor
         processing. Only the deflection and z columns (columns 1 and 2 after
@@ -48,10 +53,12 @@ def split_approach_retract(
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders (one per experiment).
     fitranges_df: pd.DataFrame
-            DataFrame containing the folders that should be processed and the corresponding fit ranges.
+            DataFrame whose first column lists the measurement folders to
+            process. Only that column is used here; the fit ranges in the
+            remaining columns are ignored by this function.
     plot_width : float, optional
             Width (in inches) used by plotting helpers when producing optional
-            inspection figures. Defaults to 10.
+            inspection figures. Defaults to 5.
     feedback : Enum
             Determines whether to check for open-loop (Feedback.OPEN),
             closed-loop (Feedback.CLOSED) feedback or not (Feedback.NONE) when
@@ -70,8 +77,9 @@ def split_approach_retract(
         zsnsr) using `numpy.savetxt`.
     - Emits matplotlib inspection plots and may prompt the user to choose a
         split point for ambiguous files.
-    - Prints warnings for files whose metadata indicate open-loop measurement
-        (not captured with closed feedback).
+    - Prints a warning listing the files whose `ForceMode` metadata does not
+        match the requested feedback type (`Feedback.OPEN` or
+        `Feedback.CLOSED`). Nothing is checked for `Feedback.NONE`.
 
     Notes and edge cases
     --------------------
@@ -332,12 +340,12 @@ def split_approach_retract(
                     continue
 
             # --- Trigger a warning if data was not captured with the desired feedback loop ---#
-            if feedback_flag and feedback == Feedback.open:
+            if feedback_flag and feedback == Feedback.OPEN:
                 print(
                     f"Attention! Some data in {measurement} was not captured with an open feedback loop. Was this by purpose? The corresponding files are:"
                 )
                 pprint(feedback_list, width=80)
-            elif feedback_flag and feedback == Feedback.closed:
+            elif feedback_flag and feedback == Feedback.CLOSED:
                 print(
                     f"Attention! Some data in {measurement} was not captured with a closed feedback loop. Was this by purpose? The corresponding files are:"
                 )
@@ -358,6 +366,11 @@ def split_approach_retract(
 def select_cc_fitparams(cc_fitparams_df, idx, measurement, rawfile):
     """
     Select optional fixed CC parameters for one raw curve.
+
+    Rows of `cc_fitparams_df` are matched by file name (columns `filename`,
+    `rawfile` or `file`; with or without extension), then by measurement
+    folder (columns `measurement`, `folder` or `directory`), then by the row
+    index. A `pd.Series` is returned unchanged. Returns None if nothing matches.
     """
 
     if cc_fitparams_df is None:
@@ -413,7 +426,13 @@ def fit_reference_cc_fitparams(
     cc_fitparams_source,
 ):
     """
-    Fit one measurement normally and return mean CC parameters per run.
+    Return the mean constant-compliance sensitivity of a reference measurement
+    for each run, as `{run: pd.Series({"slope_CC": ...})}`.
+
+    If the reference folder already contains a `SavedData.txt` for a run, its
+    mean sensitivity is reused and nothing is refitted (so results from an
+    earlier `transform` call with different settings are picked up). Only if
+    that file is missing are the raw curves converted and fitted normally.
     """
 
     measurement_column = fitranges_df.columns[0]
@@ -522,8 +541,8 @@ def transform(
     """
     Transform raw AFM approach/retraction traces into force vs separation curves.
 
-    For every measurement listed in the fit-ranges file (loaded via
-    `load_fitranges`) this function iterates over the specified runs
+    For every measurement listed in `fitranges_df` this function iterates over
+    the specified runs
     (e.g. trace/retrace), loads the raw txt trace files produced by
     `split_approach_retract`, converts deflection vs sensor-position data to
     physical force and separation using `conversion`, and saves the
@@ -533,18 +552,25 @@ def transform(
 
     Key actions performed
     ---------------------
-    - Loads measurement metadata and fit ranges via `load_fitranges(paths_folder)`.
-    - For each raw *_RAW.txt file in `txt/<run>`:
-        - Loads the raw data using `load_data` (expects columns: zsnsr, DeflV).
-        - Calls `conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, True, FoR_threshold)`
-            to compute (separation, force, FoR) and a dictionary of fit parameters.
-        - Saves successful transformed curves via `save_fvssep` and appends
-            fit parameters to an in-memory list.
-    - After processing all curves for the run, concatenates the fit-parameter
-        DataFrames and writes `SavedData.txt` to the run's `Force_vs_Separation`
-        directory.
+    - Takes the folder names (first column) and the relative fit ranges
+      (remaining columns) from `fitranges_df`.
+    - Deletes old `Force_vs_Separation*.txt` files of each run and any
+      overview PNG that is not regenerated.
+    - For each raw `*_RAW.txt` file in `txt/<run>`:
+
+      - Loads the raw data using `load_data` (expects columns: zsnsr, DeflV).
+      - Calls `conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, True,
+        FoR_threshold, cc_fitparams)`, which returns
+        `(fitranges_temp, fitranges_single, fitparams_single, separation,
+        force, FoR)`; the first three are DataFrames.
+      - Saves successful transformed curves via `save_fvssep` and appends
+        the fit ranges and fit parameters to in-memory lists.
+
+    - After processing all curves for the run, concatenates the DataFrames and
+      writes `fitranges.txt` and `SavedData.txt` to the run's
+      `Force_vs_Separation` directory (both are needed by later steps).
     - Generates overview grid plots for both force and FoR using the
-        project's plotting helpers; the plots are created but not returned.
+      project's plotting helpers; the plots are created but not returned.
 
     Parameters
     ----------
@@ -558,11 +584,15 @@ def transform(
     R_eff: float
             Effective radius in m.
     FoR_threshold : float or list of floats
-            Threshold used by `conversion` to decide how to compute force-over-
-            separation (FoR) related quantities. If float: uses identical threshold for all folders. If list: use separate threshold per folder.
-    plotranges : dict
-            Dictionary of plot limits and inset zoom parameters used by plotting
-            helpers.
+            Threshold on FoR = F / R_eff (force over effective radius, N/m).
+            `conversion` sets the upper limit of the constant-compliance fit
+            to the point where FoR is closest to this value and refits. If
+            float: uses identical threshold for all folders. If list: use
+            separate threshold per folder.
+    plotranges : PlotRanges
+            Axis ranges of the plots, in display units (see `PlotRanges`).
+            Old-style dictionaries are still accepted. Ranges left as None
+            are chosen automatically from the data.
     singleplot_width : float
             Width used by plotting helpers to calculate figure/layout scaling.
     ncols : int
@@ -572,8 +602,8 @@ def transform(
             >= 1. This does not affect the saved transformed data.
     TrOrRe : iterable of str
             Iterable of run names to process (e.g. ("trace","retrace")).
-    scale_inset : float
-            Scaling factor used for inset plots and legends.
+    scale_inset : str
+            Scale of the inset axes: "lin" or "log".
     plot: Flag
             Determines whether to plot nothing (Plot.none), the force (Plot.force),
             FoR (Plot.FoR) or both (Plot.both).
@@ -585,9 +615,11 @@ def transform(
             contain `slope_CC` (or `sensitivity`). Matching is done by
             `filename`, then by `measurement`/`folder`, then by row index.
     cc_fitparams_source: str, optional
-            Optional reference measurement folder. If provided, this folder is
-            fitted normally first and its mean sensitivity per run is used as a
-            fixed `slope_CC` for all folders.
+            Optional reference measurement folder. Its mean sensitivity per
+            run is used as a fixed `slope_CC` for all folders. The mean is
+            taken from the folder's existing `SavedData.txt` if there is one
+            (no refit); otherwise the folder is fitted normally first. Cannot
+            be combined with `cc_fitparams_df`.
 
     Returns
     -------
@@ -596,7 +628,10 @@ def transform(
     Side effects
     ------------
     - Creates/updates `txt/<run>/Force_vs_Separation` directories and writes
-        transformed curve files named `Force_vs_Separation<counter>.txt`.
+        transformed curve files named `Force_vs_Separation<counter>.txt`,
+        where <counter> is the last underscore-separated part of the original
+        file name before `_RAW` (e.g. `0003` for `TRACE_Sample_0003_RAW.txt`).
+        It must be unique per curve, and `merge_curves` relies on it as well.
     - Writes a `SavedData.txt` file containing per-curve fit parameters for
         later use.
     - Produces matplotlib figures (grid of single-curve plots) during the
@@ -605,9 +640,10 @@ def transform(
 
     Notes and edge cases
     --------------------
-    - If `conversion` returns (None, None, None) for a curve, that curve is
-        skipped and not saved; the corresponding fit-parameter entry is still
-        appended if present.
+    - If `conversion` returns `None` for separation, force and FoR (invalid
+        fit range or failed fit), that curve is skipped and not saved. Its
+        (NaN-filled) rows are still written to `SavedData.txt` and
+        `fitranges.txt`.
     - The function expects `load_data`, `conversion`, `save_fvssep`, and the
         various plotting helpers to follow the project's conventions (column
         ordering, return types). Mismatches may raise exceptions.
@@ -617,6 +653,7 @@ def transform(
 
     # Calculate the scaling factor depending on the single plot width
     scaling_factor = cal_scaling_factor(singleplot_width)
+    plotranges = PlotRanges.coerce(plotranges)  # Also accepts old-style dicts
 
     # --- Extract fitranges ---#
     print(str(main_path))
@@ -745,7 +782,6 @@ def transform(
 
                 if plot != Plot.none:  # Check whether plotting is desired
                     # --- Calculate dynamic plotranges ---#
-                    plotranges_temp = copy.deepcopy(plotranges)
                     plotranges_temp = dynamic_plotranges(
                         separation, force, FoR, plotranges
                     )
@@ -879,13 +915,14 @@ def merge_curves(
 
     This routine reads the per-curve metadata saved by `transform` (the
     `SavedData.txt` file in each `txt/<run>/Force_vs_Separation` folder), loads
-    each transformed curve (separation, force, FoR) and performs the
-    bookkeeping and plotting required to create a merged/averaged master
-    representation.
+    each transformed curve (separation, force, FoR) and concatenates them,
+    sorted by sensor coordinate, into one master curve (no averaging is
+    done), plotting the process along the way.
 
     High-level behaviour
     --------------------
-    - Loads `SavedData.txt` to obtain the list of available transformed files.
+    - Loads `SavedData.txt` to obtain the list of raw files, from which the
+        names of the transformed files are derived.
     - Optionally filters the list of curves using simple masks computed from
         fit statistics (baseline and constant-compliance residual std) when
         `auto_pick` is True.
@@ -893,28 +930,32 @@ def merge_curves(
         (sensor coordinate) for sorting/alignment, then merges and sorts the
         stack of curves with `mergeandsort`.
     - Converts the merged result back to separation, computes thin/downsampled
-        versions for plotting and produces two-panel figures showing single
-        curves and the merged master curve (both force and force-over-separation).
+        versions for plotting and produces four-cell figures (single curves
+        and merged master curve, each on a linear and a log inset), for force
+        and for FoR = F / R_eff.
     - Saves the merged master curve trio (separationMaster, forceMaster,
         forceMaster_FoR) to the `extra` directory using `save_mastercurves` and
-        writes a `wavelist.txt` containing the final list of curves used.
+        writes a `wavelist.txt` listing the curves that were actually merged.
 
     Parameters
     ----------
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders.
     fitranges_df: pd.DataFrame
-            DataFrame containing the folders that should be processed and the
-            corresponding fit ranges.
+            DataFrame whose first column lists the measurement folders to
+            process (the remaining columns are not used here).
     TrOrRe : iterable of str
             Iterable of run names to process (e.g. ("trace", "retrace")). The
             function will loop over these to locate `txt/<run>/Force_vs_Separation`.
     k: float
             Spring constant in N/m.
     singleplot_width : float
-            Width used by plotting helpers to calculate scaling/layout.
-    plotranges : dict
-            Dictionary of axis and inset ranges used by plotting utilities.
+            Width of one cell of the plot grid (inches). The merge figures have
+            four cells in a row, so they are four times as wide.
+    plotranges : PlotRanges
+            Axis ranges of the plots, in display units (see `PlotRanges`).
+            Old-style dictionaries are still accepted. Ranges left as None
+            are chosen automatically from the data.
     nth : int
             Downsampling step used for plotting (e.g. `series[::nth]`). Must be a
             positive integer. This does not affect saved merged data.
@@ -923,7 +964,9 @@ def merge_curves(
             representative subset of curves for the legend.
     auto_pick : bool
             If True, automatically exclude curves whose baseline or constant-
-            compliance residuals exceed the mask thresholds (see `create_mask`).
+            compliance residual standard deviation lies more than `multiples`
+            standard deviations from the mean (see `create_mask`). Curves
+            whose fits failed (NaN) are excluded as well.
     multiples : float
             If `auto_pick` is True, this value determines how many standard
             deviations from the mean are allowed when creating the masks for
@@ -933,11 +976,6 @@ def merge_curves(
             FoR (Plot.FoR) or both (Plot.both).
     save: boolean
             If True, the created plots are saved to disk.
-    plot_trace_retrace_overlay: boolean
-            If True, an additional trace/retrace overlay plot is created per
-            measurement. The smoothed trace curve is plotted in red, retrace in
-            blue, using the same lin/log/zoom layout as the regular smoothing
-            plots.
 
     Returns
     -------
@@ -954,21 +992,21 @@ def merge_curves(
 
     Notes and edge cases
     --------------------
-    - If no valid curves are found, the function will still create the plot
-        grids but the merged data operations may raise exceptions from
-        `mergeandsort` or pandas operations; callers should ensure a non-empty
-        `SavedData.txt` and valid transformed files exist.
+    - If no valid curves are found for a run (all failed or were excluded),
+        that run is skipped with a message and no master curve is written.
+        `wavelist.txt` is still written (and is then empty).
     - The merging preserves the mechanical coupling by converting separation
-        back to the zsnsr coordinate before sorting and averaging.
-    - `auto_pick` filtering is intentionally conservative; adjust mask
-        thresholds in the code or upstream if different automatic selection is
-        desired.
+        back to the (contact-referenced) sensor coordinate, z - z_contact,
+        before sorting.
+    - How strict `auto_pick` is depends on `multiples`: smaller values exclude
+        more curves.
     """
 
     print(str(main_path))
 
     # Calculate the scaling factor depending on the single plot width
     scaling_factor = cal_scaling_factor(singleplot_width)
+    plotranges = PlotRanges.coerce(plotranges)  # Also accepts old-style dicts
 
     for directory in fitranges_df.itertuples(index=True):
 
@@ -1159,6 +1197,7 @@ def merge_curves(
 
             # --- Create empty list for dataframes ---#
             df_list = []
+            merged_files = []  # Files that were actually merged
 
             # --- Prepare wavelist ---#
             wavelist = SavedData["filename"].copy()
@@ -1197,7 +1236,7 @@ def merge_curves(
                 ):
                     print(
                         f"Skipping {measurement} - {run} - {rawfile}: "
-                        f"{fvssepfile} fehlt oder ist unlesbar."
+                        f"{fvssepfile} is missing or unreadable."
                     )
                     continue
 
@@ -1336,8 +1375,10 @@ def merge_curves(
                     columns={fvssepfile_df.columns[0]: "zsnsr"}, inplace=True
                 )  # Renaming to 'zsnsr'
                 df_list.append(fvssepfile_df)
+                merged_files.append(rawfile)
 
-            # --- Save wavelist ---#
+            # --- Save wavelist (only curves that were actually merged) ---#
+            wavelist = pd.Series(merged_files, name="filename", dtype=object)
             len_wavelist = len(wavelist)
             extra_path.mkdir(
                 parents=True, exist_ok=True
@@ -1349,6 +1390,8 @@ def merge_curves(
                 print(
                     f"Skipping {measurement} - {run}: no force curves selected for merging."
                 )
+                if plot != Plot.none:
+                    plt.close("all")
                 continue
             fvssepfile_df_sorted = mergeandsort(df_list)
 
@@ -1418,7 +1461,6 @@ def merge_curves(
                     )
 
                 # --- Rescale axes ---#
-                plotranges_temp = copy.deepcopy(plotranges)
                 plotranges_temp = dynamic_plotranges(
                     separationMaster, forceMaster, forceMaster_FoR, plotranges
                 )
@@ -1644,6 +1686,13 @@ def save_trace_retrace_smoothing_overlay(
 ):
     """
     Save additional smoothing plots with trace and retrace overlaid.
+
+    `smoothed_runs` maps run names to the dictionaries built in
+    `smooth_mastercurve` (keys "separation", "force", "FoR", "fitranges");
+    both "trace" and "retrace" are required, otherwise nothing is done.
+    Writes `F_vs_Sep_Smoothing_Trace_Retrace_Overlay.png` and/or
+    `FoR_vs_Sep_Smoothing_Trace_Retrace_Overlay.png` to `<txt_path>/extra`
+    (one level above the per-run `extra` folders).
     """
 
     if "trace" not in smoothed_runs or "retrace" not in smoothed_runs:
@@ -1660,7 +1709,7 @@ def save_trace_retrace_smoothing_overlay(
     trace_data = smoothed_runs["trace"]
     retrace_data = smoothed_runs["retrace"]
 
-    plotranges_temp = copy.deepcopy(plotranges)
+    bl_zoom = plotranges.scaled().bl_zoom  # y ranges of the zoom (SI units)
     plotranges_temp = dynamic_plotranges(
         trace_data["separation"],
         trace_data["force"],
@@ -1770,9 +1819,9 @@ def save_trace_retrace_smoothing_overlay(
         )
         zoom(
             ax_force[2][1, 1],
-            plotranges["Baseline"]["BL_Zoom_Fmin"],
-            plotranges["Baseline"]["BL_Zoom_Fmax"],
-            plotranges["Baseline"]["BL_Zoom_Fsteps"],
+            bl_zoom.F.min,
+            bl_zoom.F.max,
+            bl_zoom.F.step,
         )
         highlight_fitranges(ax_force[0], fitranges_save, mode="force")
         highlight_fitranges(ax_force[1], fitranges_save, mode="force")
@@ -1797,9 +1846,9 @@ def save_trace_retrace_smoothing_overlay(
         scale_axes(ax_FoR[2], ax_ins_FoR[2], plotranges_temp, "lin", "FoR")
         zoom(
             ax_FoR[2][1, 1],
-            plotranges["Baseline"]["BL_Zoom_FoRmin"],
-            plotranges["Baseline"]["BL_Zoom_FoRmax"],
-            plotranges["Baseline"]["BL_Zoom_FoRsteps"],
+            bl_zoom.FoR.min,
+            bl_zoom.FoR.max,
+            bl_zoom.FoR.step,
         )
         highlight_fitranges(ax_FoR[0], fitranges_save, mode="FoR")
         highlight_fitranges(ax_FoR[1], fitranges_save, mode="FoR")
@@ -1843,7 +1892,7 @@ def smooth_mastercurve(
     forceMaster_FoR) produced by `merge_curves` from each measurement's
     `extra` directory, converts separation to the original sensor coordinate
     (zsnsr) so smoothing does not distort the mechanical coupling, applies a
-    Gaussian filter to the force and force-over-separation (FoR) signals, then
+    Gaussian filter to the force and force over effective radius (FoR = F / R_eff) signals, then
     converts the smoothed data back to separation and saves the smoothed
     master curves using `save_mastercurves`.
 
@@ -1852,18 +1901,20 @@ def smooth_mastercurve(
     main_path : pathlib.Path or str
             Root directory containing measurement subfolders.
     fitranges_df: pd.DataFrame
-            DataFrame containing the folders that should be processed and the
-            corresponding fit ranges.
+            DataFrame whose first column lists the measurement folders to
+            process (the remaining columns are not used here).
     TrOrRe : iterable of str
             Iterable of run names to process (usually ["trace", "retrace"] or
             similar). The function will loop over these to locate `extra` folders.
     k: float
             Spring constant in N/m.
     singleplot_width : float
-            Width used by plotting helpers to calculate scaling/layout.
-    plotranges : dict
-            Dictionary of axis ranges used by plotting utilities. The function
-            uses this to scale the overview and zoom plots.
+            Width of one cell of the plot grid (inches). The smoothing figures
+            have three cells in a row, so they are three times as wide.
+    plotranges : PlotRanges
+            Axis ranges of the plots, in display units (see `PlotRanges`).
+            Old-style dictionaries are still accepted. Ranges left as None
+            are chosen automatically from the data.
     nth : int
             Downsampling step used for plotting (e.g. `series[::nth]`). Must be a
             positive integer. This does not affect the saved smoothed data.
@@ -1871,12 +1922,17 @@ def smooth_mastercurve(
             Standard deviation (in number of samples) of the Gaussian kernel used
             by `scipy.ndimage.gaussian_filter1d` to smooth the `forceMaster` and
             `forceMaster_FoR` series. Must be >= 0. Larger values produce stronger
-            smoothing.
+            smoothing; 0 disables smoothing (the data are copied unchanged).
     plot: Flag
             Determines whether to plot nothing (Plot.none), the force (Plot.force),
             FoR (Plot.FoR) or both (Plot.both).
     save: boolean
             If True, the created plots are saved to disk.
+    plot_trace_retrace_overlay: boolean
+            If True, an additional trace/retrace overlay plot is created per
+            measurement (requires both "trace" and "retrace" in `TrOrRe`).
+            The smoothed trace curve is plotted in red, retrace in blue, using
+            the same lin/log/zoom layout as the regular smoothing plots.
 
     Returns
     -------
@@ -1885,7 +1941,8 @@ def smooth_mastercurve(
     Side effects
     ------------
     - Loads master curve files from each measurement's `txt/<run>/extra`
-        directory using `load_mastercurves`.
+        directory using `load_mastercurves`, and the fit ranges from
+        `txt/<run>/Force_vs_Separation/fitranges.txt` (written by `transform`).
     - Writes smoothed master curve files back to the same `extra` directory
         via `save_mastercurves`.
     - Produces matplotlib figures (overview and zoom) using existing plotting
@@ -1893,11 +1950,11 @@ def smooth_mastercurve(
 
     Notes and edge cases
     --------------------
-    - If the master curve files are missing or `load_mastercurves` fails,
-        an exception will propagate and the current measurement will not be
-        processed.
-    - A `sigma` of 0 results in no smoothing (the filter with sigma=0
-        effectively returns the original signal).
+    - If the master curve files or `fitranges.txt` are missing or unreadable,
+        a message is printed and that run is skipped; the remaining runs and
+        measurements are still processed.
+    - A `sigma` of 0 results in no smoothing; the filter is bypassed because
+        `gaussian_filter1d` itself fails for sigma=0.
     - `nth` must be >= 1; if it is larger than the series length the plotting
         helpers will receive heavily downsampled arrays (no impact on saved data).
     - The function assumes `save_mastercurves` accepts pandas Series with the
@@ -1908,6 +1965,9 @@ def smooth_mastercurve(
 
     # Calculate the scaling factor depending on the single plot width
     scaling_factor = cal_scaling_factor(singleplot_width)
+    plotranges = PlotRanges.coerce(plotranges)  # Also accepts old-style dicts
+
+    bl_zoom = plotranges.scaled().bl_zoom  # y ranges of the zoom (SI units)
 
     for directory in fitranges_df.itertuples(index=True):
 
@@ -1932,20 +1992,42 @@ def smooth_mastercurve(
             separationMaster, forceMaster, forceMaster_FoR = load_mastercurves(
                 extra_path
             )
+            if (
+                separationMaster is None
+                or forceMaster is None
+                or forceMaster_FoR is None
+            ):
+                print(
+                    f"Skipping {measurement} - {run}: master curve files missing or unreadable in {extra_path}."
+                )
+                continue
+            fitranges_path = FvsSep_path / "fitranges.txt"
+            if not fitranges_path.exists():
+                print(
+                    f"Skipping {measurement} - {run}: {fitranges_path.name} not found. Run transform first."
+                )
+                continue
 
             # --- Convert separation to zsnsr for smoothing ---#
             zsnsr_smth = separationMaster.rename("zsnsr_smth")
             zsnsr_smth -= forceMaster / k
 
             # --- Smoothing ---#
-            forceMaster_smth = pd.Series(
-                gaussian_filter1d(forceMaster, sigma, mode="nearest"),
-                name="forceMaster_smth",
-            )  # Apply Gaussian filter to force
+            # (sigma = 0 means no smoothing; gaussian_filter1d fails for it)
+            if sigma > 0:
+                force_values = gaussian_filter1d(
+                    forceMaster, sigma, mode="nearest"
+                )  # Apply Gaussian filter to force
+                FoR_values = gaussian_filter1d(
+                    forceMaster_FoR, sigma, mode="nearest"
+                )  # Apply Gaussian filter to FoR
+            else:
+                force_values = forceMaster.to_numpy(copy=True)
+                FoR_values = forceMaster_FoR.to_numpy(copy=True)
+            forceMaster_smth = pd.Series(force_values, name="forceMaster_smth")
             forceMaster_smth_FoR = pd.Series(
-                gaussian_filter1d(forceMaster_FoR, sigma, mode="nearest"),
-                name="forceMaster_smth_FoR",
-            )  # Apply Gaussian filter to FoR
+                FoR_values, name="forceMaster_smth_FoR"
+            )
 
             # --- Convert zsnsr to separation after smoothing ---#
             separationMaster_smth = zsnsr_smth.rename("separationMaster_smth")
@@ -2159,7 +2241,6 @@ def smooth_mastercurve(
                     )
 
                 # --- Rescale axes ---#
-                plotranges_temp = copy.deepcopy(plotranges)
                 plotranges_temp = dynamic_plotranges(
                     separationMaster, forceMaster, forceMaster_FoR, plotranges
                 )
@@ -2187,9 +2268,9 @@ def smooth_mastercurve(
                     )
                     zoom(
                         ax3_force[1, 1],
-                        plotranges["Baseline"]["BL_Zoom_Fmin"],
-                        plotranges["Baseline"]["BL_Zoom_Fmax"],
-                        plotranges["Baseline"]["BL_Zoom_Fsteps"],
+                        bl_zoom.F.min,
+                        bl_zoom.F.max,
+                        bl_zoom.F.step,
                     )
                     highlight_fitranges(ax1_force, fitranges_save, mode="force")
                     highlight_fitranges(ax2_force, fitranges_save, mode="force")
@@ -2205,9 +2286,9 @@ def smooth_mastercurve(
                     )
                     zoom(
                         ax3_FoR[1, 1],
-                        plotranges["Baseline"]["BL_Zoom_FoRmin"],
-                        plotranges["Baseline"]["BL_Zoom_FoRmax"],
-                        plotranges["Baseline"]["BL_Zoom_FoRsteps"],
+                        bl_zoom.FoR.min,
+                        bl_zoom.FoR.max,
+                        bl_zoom.FoR.step,
                     )
                     highlight_fitranges(ax1_FoR, fitranges_save, mode="FoR")
                     highlight_fitranges(ax2_FoR, fitranges_save, mode="FoR")

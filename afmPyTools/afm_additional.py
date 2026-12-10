@@ -3,7 +3,6 @@ import numpy as np
 from numpy.polynomial.polynomial import polyvander
 import pandas as pd
 import pathlib as pl
-import tkinter as tk
 from enum import Enum, auto
 
 
@@ -19,7 +18,10 @@ class Feedback(Enum):
 
 def return_path(path_str):
     """
-    Checks if path_str is empty. If not, return corresponding path. If empty, returns parent directory of current working directory.
+    Checks if path_str is empty. If not, uses the corresponding path. If empty,
+    uses the parent directory of the current working directory.
+
+    Returns a tuple `(path, path / "paths")`.
     """
 
     if path_str.strip():
@@ -32,8 +34,21 @@ def return_path(path_str):
 
 def ask_user(len_data, peaks, measurement, filename):
     """
-    Pop up window in case no suitable transition from approach to retraction is found
+    Pop up window in case several peaks are found when looking for the
+    transition from approach to retraction. Returns the chosen split index
+    (first peak, last peak or the middle of the data) as a string, or None if
+    the window is closed without a choice.
+
+    tkinter is only imported here. If it is not installed or no display is
+    available, a message is printed and the last peak is used without asking.
     """
+
+    def last_peak(reason):
+        print(
+            f"Cannot show the dialog for {filename} in {measurement} ({reason}). "
+            "Splitting at the last peak."
+        )
+        return f"{peaks[-1]}"
 
     def choose(option):
         nonlocal choice
@@ -41,9 +56,17 @@ def ask_user(len_data, peaks, measurement, filename):
         root.quit()
         root.destroy()
 
+    try:
+        import tkinter as tk
+    except ImportError:
+        return last_peak("tkinter is not installed")
+
     center = math.ceil(0.5 * len_data)
     choice = None
-    root = tk.Tk()
+    try:
+        root = tk.Tk()
+    except tk.TclError as error:
+        return last_peak(error)
     root.title("User input required!")
     root.lift()  # raise above other windows
     root.attributes("-topmost", True)  # make it "always on top"
@@ -99,7 +122,12 @@ def ask_user(len_data, peaks, measurement, filename):
 
 def linear_fit(xdata, ydata, start_idx, end_idx):
     """
-    Fits a linear relation to xdata and ydata
+    Fits a straight line to xdata[start_idx:end_idx] and ydata[start_idx:end_idx]
+    (end_idx excluded).
+
+    Returns (slope, intercept, slope_err, intercept_err, sigma), where sigma is
+    the residual standard deviation. Returns five Nones if fewer than two
+    points are selected.
     """
 
     if (
@@ -178,6 +206,10 @@ def _get_optional_cc_value(cc_fitparams, names):
 def fixed_sensitivity_fit(zsnsr, DeflV_corr, cc_fitparams):
     """
     Build CC fit parameters from a fixed sensitivity value.
+
+    The CC line has the given slope and passes through the point with the
+    smallest zsnsr. Returns five Nones if no sensitivity is found in
+    `cc_fitparams`.
     """
 
     slope_CC = _get_optional_cc_value(
@@ -240,7 +272,23 @@ def conversion(
     cc_fitparams=None,
 ):
     """
-    Converts DeflV vs znsr to force vs separation
+    Converts DeflV vs zsnsr to force vs separation.
+
+    Steps: (1) fit and subtract a baseline (BL fit range); (2) fit the
+    constant-compliance (CC) line to get the sensitivity and contact point, or
+    use the fixed sensitivity from `cc_fitparams` if given; (3) convert to
+    separation and force (F = k * deflection) and FoR = F / R_eff; (4) if
+    `Apply_FoR_threshold`, move the upper CC fit limit to where FoR is closest
+    to `FoR_threshold` and redo steps 2 and 3.
+
+    Fit ranges in row `idx` of `fitranges` are fractions of the curve length:
+    columns 0-1 are the CC limits, columns 2-3 the baseline limits.
+
+    Returns (fitranges_temp, fitranges_single, fitparams_single, separation,
+    force, FoR). The first is a copy of `fitranges` (with the CC upper limit
+    updated if the FoR threshold was applied); the next two are one-row
+    DataFrames (NaN-filled if a fit failed). The last three are None if a fit
+    failed.
     """
 
     # --- Convert relative fit ranges to indices ---#
@@ -484,7 +532,8 @@ def cal_rows(ncols, num_of_plots):
 
 def save_fvssep(counter, separation, force, FoR, save_path):
     """
-    Saves the force vs separation data to text files
+    Saves separation, force and FoR as three tab-separated columns to
+    `<save_path>/Force_vs_Separation<counter>.txt`.
     """
 
     savename = "Force_vs_Separation" + counter + ".txt"
@@ -508,7 +557,9 @@ def mergeandsort(list_of_df):
 
 def calculate_indices_for_legend(num_curves, num_markers):
     """
-    Takes the number of curves and the desired number of markers and returns a list of equidistant indices
+    Takes the number of curves and the desired number of markers and returns a
+    list of (approximately) equidistant indices. The result always contains
+    the last index and can be shorter than num_markers after rounding.
     """
 
     # --- Fix the limiting cases ---#
@@ -535,7 +586,10 @@ def calculate_indices_for_legend(num_curves, num_markers):
 
 def create_mask(df, column, multiples):
     """
-    Takes column 'column' of dataframe and creates a mask depending on mean and standard deviation
+    Returns a boolean mask that is True for rows of `df[column]` within
+    `multiples` standard deviations of the column mean (inclusive). Entries
+    that are NaN or non-numeric are False. If no entry is numeric, all rows
+    are True; if exactly one is, only that row is True.
     """
 
     values = pd.to_numeric(df[f"{column}"], errors="coerce")
