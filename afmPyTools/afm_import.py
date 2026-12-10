@@ -6,7 +6,12 @@ from afmPyTools.afm_plotting import *
 
 def load_data(path, Reverse=True):
     """
-    Imports data from text file into dataframe
+    Imports tab-separated data from a text file.
+
+    Returns a DataFrame (or a Series if the file has a single column) or None
+    if the file cannot be read (any error is swallowed). If Reverse is True
+    (raw data), the two columns are swapped so that the result is
+    (zsnsr, DeflV).
     """
 
     try:
@@ -22,7 +27,12 @@ def load_data(path, Reverse=True):
         return None
 
 
-def load_mastercurves(path):  # Imports master curves into dataframes
+def load_mastercurves(path):
+    """
+    Imports separationMaster, forceMaster and forceMaster_FoR from `path`.
+
+    Returns three Series; an entry is None if its file is missing or unreadable.
+    """
 
     # --- Filenames ---#
     savename_separation = "separationMaster.txt"
