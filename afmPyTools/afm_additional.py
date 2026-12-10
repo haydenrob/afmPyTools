@@ -3,7 +3,6 @@ import numpy as np
 from numpy.polynomial.polynomial import polyvander
 import pandas as pd
 import pathlib as pl
-import tkinter as tk
 from enum import Enum, auto
 
 
@@ -37,8 +36,19 @@ def ask_user(len_data, peaks, measurement, filename):
     """
     Pop up window in case several peaks are found when looking for the
     transition from approach to retraction. Returns the chosen split index
-    (first peak, last peak or the middle of the data) as a string.
+    (first peak, last peak or the middle of the data) as a string, or None if
+    the window is closed without a choice.
+
+    tkinter is only imported here. If it is not installed or no display is
+    available, a message is printed and the last peak is used without asking.
     """
+
+    def last_peak(reason):
+        print(
+            f"Cannot show the dialog for {filename} in {measurement} ({reason}). "
+            "Splitting at the last peak."
+        )
+        return f"{peaks[-1]}"
 
     def choose(option):
         nonlocal choice
@@ -46,9 +56,17 @@ def ask_user(len_data, peaks, measurement, filename):
         root.quit()
         root.destroy()
 
+    try:
+        import tkinter as tk
+    except ImportError:
+        return last_peak("tkinter is not installed")
+
     center = math.ceil(0.5 * len_data)
     choice = None
-    root = tk.Tk()
+    try:
+        root = tk.Tk()
+    except tk.TclError as error:
+        return last_peak(error)
     root.title("User input required!")
     root.lift()  # raise above other windows
     root.attributes("-topmost", True)  # make it "always on top"
@@ -267,9 +285,10 @@ def conversion(
     columns 0-1 are the CC limits, columns 2-3 the baseline limits.
 
     Returns (fitranges_temp, fitranges_single, fitparams_single, separation,
-    force, FoR). The first is a copy of `fitranges` with the CC upper limit
-    updated; the next two are one-row DataFrames. The last three are None if a
-    fit failed.
+    force, FoR). The first is a copy of `fitranges` (with the CC upper limit
+    updated if the FoR threshold was applied); the next two are one-row
+    DataFrames (NaN-filled if a fit failed). The last three are None if a fit
+    failed.
     """
 
     # --- Convert relative fit ranges to indices ---#
@@ -513,7 +532,8 @@ def cal_rows(ncols, num_of_plots):
 
 def save_fvssep(counter, separation, force, FoR, save_path):
     """
-    Saves the force vs separation data to text files
+    Saves separation, force and FoR as three tab-separated columns to
+    `<save_path>/Force_vs_Separation<counter>.txt`.
     """
 
     savename = "Force_vs_Separation" + counter + ".txt"
@@ -566,7 +586,10 @@ def calculate_indices_for_legend(num_curves, num_markers):
 
 def create_mask(df, column, multiples):
     """
-    Takes column 'column' of dataframe and creates a mask depending on mean and standard deviation
+    Returns a boolean mask that is True for rows of `df[column]` within
+    `multiples` standard deviations of the column mean (inclusive). Entries
+    that are NaN or non-numeric are False. If no entry is numeric, all rows
+    are True; if exactly one is, only that row is True.
     """
 
     values = pd.to_numeric(df[f"{column}"], errors="coerce")
