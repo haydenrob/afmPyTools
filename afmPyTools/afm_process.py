@@ -22,7 +22,7 @@ def split_approach_retract(
     Split raw .ibw approach/retract traces and save them as text files.
 
     This function scans each measurement directory under `main_path` (the
-    measurement names are obtained from the 'fitranges` dataframe),
+    measurement names are taken from the first column of `fitranges_df`),
     loads every `.ibw` file found and separates the recorded approach and
     retraction segments. The split point is determined automatically by
     finding peaks in the deflection channel, with a series of fallbacks for
@@ -626,7 +626,10 @@ def transform(
     Side effects
     ------------
     - Creates/updates `txt/<run>/Force_vs_Separation` directories and writes
-        transformed curve files named `Force_vs_Separation<counter>.txt`.
+        transformed curve files named `Force_vs_Separation<counter>.txt`,
+        where <counter> is the last underscore-separated part of the original
+        file name before `_RAW` (e.g. `0003` for `TRACE_Sample_0003_RAW.txt`).
+        It must be unique per curve, and `merge_curves` relies on it as well.
     - Writes a `SavedData.txt` file containing per-curve fit parameters for
         later use.
     - Produces matplotlib figures (grid of single-curve plots) during the
@@ -945,7 +948,8 @@ def merge_curves(
     k: float
             Spring constant in N/m.
     singleplot_width : float
-            Width used by plotting helpers to calculate scaling/layout.
+            Width of one cell of the plot grid (inches). The merge figures have
+            four cells in a row, so they are four times as wide.
     plotranges : PlotRanges
             Axis ranges of the plots, in display units (see `PlotRanges`).
             Old-style dictionaries are still accepted. Ranges left as None
@@ -1680,6 +1684,13 @@ def save_trace_retrace_smoothing_overlay(
 ):
     """
     Save additional smoothing plots with trace and retrace overlaid.
+
+    `smoothed_runs` maps run names to the dictionaries built in
+    `smooth_mastercurve` (keys "separation", "force", "FoR", "fitranges");
+    both "trace" and "retrace" are required, otherwise nothing is done.
+    Writes `F_vs_Sep_Smoothing_Trace_Retrace_Overlay.png` and/or
+    `FoR_vs_Sep_Smoothing_Trace_Retrace_Overlay.png` to `<txt_path>/extra`
+    (one level above the per-run `extra` folders).
     """
 
     if "trace" not in smoothed_runs or "retrace" not in smoothed_runs:
@@ -1896,7 +1907,8 @@ def smooth_mastercurve(
     k: float
             Spring constant in N/m.
     singleplot_width : float
-            Width used by plotting helpers to calculate scaling/layout.
+            Width of one cell of the plot grid (inches). The smoothing figures
+            have three cells in a row, so they are three times as wide.
     plotranges : PlotRanges
             Axis ranges of the plots, in display units (see `PlotRanges`).
             Old-style dictionaries are still accepted. Ranges left as None
