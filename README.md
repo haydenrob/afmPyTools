@@ -24,15 +24,14 @@ The `.ibw` files have been tested with:
 
 ## Installation
 
-afmPyTools is not a pip-installable package (there is no `setup.py` or
-`pyproject.toml`). Clone the repository and make the folder that contains the
-`afmPyTools` directory importable, e.g. with `sys.path.insert(0, "/path/to/afmPyTools")`
-or by working from the repository root.
+afmPyTools is not currently a pip-installable package, so clone the repository and 
+make the folder that contains the `afmPyTools` directory importable, e.g. with 
+`sys.path.insert(0, "/path/to/afmPyTools")` or by working from the repository root.
 
 Requirements:
 
-- Python 3.10 or 3.11 (3.11 is used by the CI, 3.10 by the author)
-- numpy, pandas, scipy, matplotlib
+- Python 3.11 (3.11 is used by the CI)
+- numpy (=< 1.24), pandas, scipy, matplotlib
 - the `igor` package (`pip install igor`) for reading `.ibw` files. It is imported
   unconditionally, so it is required even if you only want to use the plotting
   helpers.
