@@ -101,14 +101,15 @@ class PlotRanges:
     """
     Axis ranges of the grid plots, in the display units given by `units`.
 
-    Panels:
-        cc         constant-compliance plot (left)
-        bl         baseline plot (bottom)
-        bl_zoom    y ranges of the baseline plot in the zoomed overview
-        inset_lin  inset with linear y axis
-        inset_log  inset with logarithmic y axis (steps unused; if its `sep` is
-                   unset, the `sep` of `inset_lin` is used)
-        main       (read-only) separation of `bl`, force/FoR of `cc`
+    Panels (each a `PanelRanges`):
+
+    - `cc`: constant-compliance plot (left)
+    - `bl`: baseline plot (bottom)
+    - `bl_zoom`: y ranges of the baseline plot in the zoomed overview
+    - `inset_lin`: inset with linear y axis
+    - `inset_log`: inset with logarithmic y axis (steps unused; if its `sep`
+      is unset, the `sep` of `inset_lin` is used)
+    - `main`: (read-only) separation of `bl`, force/FoR of `cc`
 
     Only `bl.sep`, `cc.F` and `cc.FoR` can be left as None to have them chosen
     automatically from the data by `dynamic_plotranges`. Any other range that

@@ -553,22 +553,24 @@ def transform(
     Key actions performed
     ---------------------
     - Takes the folder names (first column) and the relative fit ranges
-        (remaining columns) from `fitranges_df`.
+      (remaining columns) from `fitranges_df`.
     - Deletes old `Force_vs_Separation*.txt` files of each run and any
-        overview PNG that is not regenerated.
-    - For each raw *_RAW.txt file in `txt/<run>`:
-        - Loads the raw data using `load_data` (expects columns: zsnsr, DeflV).
-        - Calls `conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, True,
-            FoR_threshold, cc_fitparams)`, which returns
-            `(fitranges_temp, fitranges_single, fitparams_single, separation,
-            force, FoR)`; the first three are DataFrames.
-        - Saves successful transformed curves via `save_fvssep` and appends
-            the fit ranges and fit parameters to in-memory lists.
+      overview PNG that is not regenerated.
+    - For each raw `*_RAW.txt` file in `txt/<run>`:
+
+      - Loads the raw data using `load_data` (expects columns: zsnsr, DeflV).
+      - Calls `conversion(zsnsr, DeflV, k, R_eff, idx, fitranges, True,
+        FoR_threshold, cc_fitparams)`, which returns
+        `(fitranges_temp, fitranges_single, fitparams_single, separation,
+        force, FoR)`; the first three are DataFrames.
+      - Saves successful transformed curves via `save_fvssep` and appends
+        the fit ranges and fit parameters to in-memory lists.
+
     - After processing all curves for the run, concatenates the DataFrames and
-        writes `fitranges.txt` and `SavedData.txt` to the run's
-        `Force_vs_Separation` directory (both are needed by later steps).
+      writes `fitranges.txt` and `SavedData.txt` to the run's
+      `Force_vs_Separation` directory (both are needed by later steps).
     - Generates overview grid plots for both force and FoR using the
-        project's plotting helpers; the plots are created but not returned.
+      project's plotting helpers; the plots are created but not returned.
 
     Parameters
     ----------
@@ -1234,7 +1236,7 @@ def merge_curves(
                 ):
                     print(
                         f"Skipping {measurement} - {run} - {rawfile}: "
-                        f"{fvssepfile} fehlt oder ist unlesbar."
+                        f"{fvssepfile} is missing or unreadable."
                     )
                     continue
 
