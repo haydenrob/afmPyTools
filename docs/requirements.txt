@@ -1,0 +1,10 @@
+# Needed to build the documentation (e.g. on Read the Docs).
+# The code itself is imported by autodoc, so its dependencies are listed too;
+# `igor` is mocked in conf.py and does not need to be installed.
+sphinx
+sphinx_rtd_theme
+numpy
+scipy
+pandas
+matplotlib
+sphinxcontrib-bibtex
