@@ -1,4 +1,6 @@
 [![Test](https://github.com/haydenrob/afmPyTools/actions/workflows/tests.yml/badge.svg)](https://github.com/haydenrob/afmPyTools/actions/workflows/tests.yml)
+[![Documentation Status](https://readthedocs.org/projects/afmPyTools/badge/?version=latest)](https://afmPyTools.readthedocs.io/en/latest/?badge=latest)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25095683.svg)](https://zenodo.org/badge/latestdoi/25095683/haydenrob/afmPyTools)
 
 
 # afmPyTools
